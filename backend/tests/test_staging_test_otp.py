@@ -279,3 +279,26 @@ def test_neon_postgres_url_driver_normalization() -> None:
     assert s.DATABASE_URL.startswith("postgresql+psycopg://")
     assert s.DATABASE_MIGRATION_URL is not None
     assert s.DATABASE_MIGRATION_URL.startswith("postgresql+psycopg://")
+
+
+def test_restore_verify_validates_hk_staging_runtime_strictly(migration_engine) -> None:
+    from scripts.restore_verify import _inspect_role
+
+    with migration_engine.connect() as conn:
+        # Non-existent hk_staging_runtime in test DB reports invalid/absent cleanly
+        absent = _inspect_role(conn, "hk_staging_runtime", require_noinherit=True)
+        assert absent["present"] is False
+        assert absent["least_privilege_valid"] is False
+
+        # Test migration owner (neondb_owner) must be rejected by strict least-privilege check
+        owner = _inspect_role(conn, "neondb_owner", require_noinherit=True)
+        assert owner["present"] is True
+        assert owner["least_privilege_valid"] is False
+
+        # Legacy test hk_app without neon_superuser passes when require_noinherit=False,
+        # while strict NOINHERIT catches rolinherit=True
+        hk_app_legacy = _inspect_role(conn, "hk_app", require_noinherit=False)
+        assert hk_app_legacy["present"] is True
+        assert hk_app_legacy["least_privilege_valid"] is True
+        hk_app_strict = _inspect_role(conn, "hk_app", require_noinherit=True)
+        assert hk_app_strict["least_privilege_valid"] is False
