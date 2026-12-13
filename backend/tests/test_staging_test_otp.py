@@ -1,0 +1,281 @@
+"""Tests for Staging Test OTP configuration, allowlist, security controls, and prod guards."""
+
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+from sqlalchemy import text
+from sqlalchemy.orm import sessionmaker
+
+from app.core.config import Settings
+from app.db.session import get_db
+from app.main import create_app, reset_ip_rate_limiter
+
+
+def _build_staging_client(
+    app_engine,
+    tmp_path,
+    *,
+    allowed_mobiles: str = "9876501001,9876501002",
+    test_otp: str = "482916",
+    cooldown_seconds: int = 0,
+    rate_limit_requests: int = 3,
+):
+    TestingSessionLocal = sessionmaker(
+        bind=app_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def _override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    reset_ip_rate_limiter()
+    stg_settings = Settings(
+        APP_ENV="staging",
+        OTP_PROVIDER="static_test",
+        STAGING_TEST_OTP_ENABLED=True,
+        STAGING_TEST_OTP=test_otp,
+        STAGING_TEST_ALLOWED_MOBILES=allowed_mobiles,
+        OTP_TTL_SECONDS=300,
+        OTP_MAX_ATTEMPTS=3,
+        OTP_RATE_LIMIT_REQUESTS=rate_limit_requests,
+        OTP_RATE_LIMIT_WINDOW_SECONDS=300,
+        OTP_RESEND_COOLDOWN_SECONDS=cooldown_seconds,
+        SESSION_SECRET_KEY="S" * 40,
+        DEV_OTP_CAPTURE_FILE=None,
+        PAYMENT_PROOF_STORAGE_DIR=str(tmp_path / "proofs"),
+        CORS_ORIGINS="https://staging.example.in",
+    )
+    app = create_app(stg_settings)
+    app.dependency_overrides[get_db] = _override_get_db
+    return TestClient(app)
+
+
+def test_approved_staging_tester_otp_flow_hashes_otp_and_prevents_reuse(
+    app_engine, migration_engine, tmp_path, capsys
+) -> None:
+    with _build_staging_client(app_engine, tmp_path) as c:
+        # 1. Approved tester requests OTP
+        req = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501001"})
+        assert req.status_code == 200, req.text
+        body = req.json()
+        assert body["mobile_number"] == "+919876501001"
+        assert body["expires_in_seconds"] == 300
+        assert body["staging_test_mode"] is True
+        assert body["staging_test_otp"] == "482916"
+        assert body["message"] == "STAGING TEST MODE — SMS delivery is disabled."
+
+        # Must never log raw OTP or persist plaintext OTP in DB
+        captured = capsys.readouterr()
+        assert "482916" not in captured.out
+        assert "482916" not in captured.err
+
+        with migration_engine.begin() as conn:
+            stored_hash = conn.execute(
+                text("SELECT otp_hash FROM otp_challenges WHERE id = :cid"),
+                {"cid": body["challenge_id"]},
+            ).scalar_one()
+        assert stored_hash != "482916"
+        assert len(stored_hash) == 64
+
+        # 2. Correct test OTP authenticates cleanly
+        ver = c.post(
+            "/api/v1/auth/otp/verify",
+            json={
+                "mobile_number": "9876501001",
+                "otp_code": "482916",
+                "full_name": "Staging Pilot Admin",
+            },
+        )
+        assert ver.status_code == 200, ver.text
+        assert ver.json()["access_token"]
+        assert ver.json()["user"]["mobile_number"] == "+919876501001"
+
+        # 5. Reused OTP is rejected (single-use)
+        reused = c.post(
+            "/api/v1/auth/otp/verify",
+            json={"mobile_number": "9876501001", "otp_code": "482916"},
+        )
+        assert reused.status_code == 401
+        assert reused.json()["detail"]["code"] == "INVALID_OR_EXPIRED_OTP"
+
+
+def test_staging_otp_incorrect_expired_rate_limit_and_unapproved_number(
+    app_engine, migration_engine, tmp_path
+) -> None:
+    with _build_staging_client(app_engine, tmp_path, cooldown_seconds=0) as c:
+        # 7. Unapproved number cannot request or display staging test OTP
+        unapproved = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876599999"})
+        assert unapproved.status_code == 403
+        assert unapproved.json()["detail"]["code"] == "STAGING_MOBILE_NOT_ALLOWLISTED"
+        assert "482916" not in unapproved.text
+
+        # 3. Incorrect OTP rejected and locked out after max attempts
+        req = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501001"})
+        assert req.status_code == 200
+        for _ in range(3):
+            bad = c.post(
+                "/api/v1/auth/otp/verify",
+                json={"mobile_number": "9876501001", "otp_code": "111111"},
+            )
+            assert bad.status_code == 401
+            assert bad.json()["detail"]["code"] == "INVALID_OTP"
+        locked = c.post(
+            "/api/v1/auth/otp/verify",
+            json={"mobile_number": "9876501001", "otp_code": "482916"},
+        )
+        assert locked.status_code == 429
+        assert locked.json()["detail"]["code"] == "OTP_MAX_ATTEMPTS_EXCEEDED"
+
+        # 4. Expired OTP rejected
+        req2 = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501002"})
+        assert req2.status_code == 200
+        cid2 = req2.json()["challenge_id"]
+        with migration_engine.begin() as conn:
+            conn.execute(
+                text("UPDATE otp_challenges SET expires_at = :exp WHERE id = :cid"),
+                {"exp": datetime.now(UTC) - timedelta(minutes=6), "cid": cid2},
+            )
+        expired = c.post(
+            "/api/v1/auth/otp/verify",
+            json={"mobile_number": "9876501002", "otp_code": "482916"},
+        )
+        assert expired.status_code == 401
+        assert expired.json()["detail"]["code"] == "OTP_EXPIRED"
+
+        # 6. Rate limiting triggers 429 after max requests
+        assert (
+            c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501002"}).status_code
+            == 200
+        )
+        assert (
+            c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501002"}).status_code
+            == 200
+        )
+        blocked = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501002"})
+        assert blocked.status_code == 429
+        assert blocked.json()["detail"]["code"] == "OTP_RATE_LIMITED"
+
+
+def test_staging_resend_cooldown_enforced(app_engine, tmp_path) -> None:
+    with _build_staging_client(app_engine, tmp_path, cooldown_seconds=30) as c:
+        first = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501001"})
+        assert first.status_code == 200
+        second = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501001"})
+        assert second.status_code == 429
+        assert second.json()["detail"]["code"] == "OTP_RESEND_COOLDOWN"
+
+
+def test_production_forbids_static_test_and_never_returns_test_otp(
+    app_engine, tmp_path, monkeypatch
+) -> None:
+    # 8. Production startup validation rejects static_test, STAGING_TEST_OTP_ENABLED, and dev_local
+    with pytest.raises(ValidationError, match="static_test"):
+        Settings(
+            APP_ENV="production",
+            OTP_PROVIDER="static_test",
+            STAGING_TEST_OTP_ENABLED=False,
+            STAGING_TEST_OTP="482916",
+            SESSION_SECRET_KEY="P" * 40,
+            CORS_ORIGINS="https://app.example.in",
+        )
+
+    with pytest.raises(ValidationError, match="STAGING_TEST_OTP_ENABLED"):
+        Settings(
+            APP_ENV="production",
+            SMS_PROVIDER="webhook",
+            SMS_WEBHOOK_URL="https://sms.example.in/otp",
+            SMS_WEBHOOK_AUTH_TOKEN="prod-token-1234",
+            STAGING_TEST_OTP_ENABLED=True,
+            SESSION_SECRET_KEY="P" * 40,
+            CORS_ORIGINS="https://app.example.in",
+        )
+
+    # Non-staging environments reject static_test too
+    with pytest.raises(ValidationError, match="staging"):
+        Settings(
+            APP_ENV="development",
+            OTP_PROVIDER="static_test",
+            STAGING_TEST_OTP_ENABLED=True,
+            STAGING_TEST_OTP="482916",
+        )
+
+    # Backend application startup rejects production + static_test via get_settings()
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("OTP_PROVIDER", "static_test")
+    monkeypatch.setenv("STAGING_TEST_OTP_ENABLED", "true")
+    monkeypatch.setenv("STAGING_TEST_OTP", "482916")
+    monkeypatch.setenv("SESSION_SECRET_KEY", "P" * 40)
+    monkeypatch.setenv("CORS_ORIGINS", "https://app.example.in")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(ValidationError):
+            create_app()
+    finally:
+        monkeypatch.delenv("APP_ENV", raising=False)
+        monkeypatch.delenv("OTP_PROVIDER", raising=False)
+        monkeypatch.delenv("STAGING_TEST_OTP_ENABLED", raising=False)
+        monkeypatch.delenv("STAGING_TEST_OTP", raising=False)
+        monkeypatch.delenv("SESSION_SECRET_KEY", raising=False)
+        monkeypatch.delenv("CORS_ORIGINS", raising=False)
+        get_settings.cache_clear()
+
+    # 9. Production app never exposes staging_test_otp in API response
+    TestingSessionLocal = sessionmaker(
+        bind=app_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def _override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda url, *, json, headers, timeout: httpx.Response(
+            202, request=httpx.Request("POST", url)
+        ),
+    )
+    prod_settings = Settings(
+        APP_ENV="production",
+        SMS_PROVIDER="webhook",
+        OTP_PROVIDER="webhook",
+        SMS_WEBHOOK_URL="https://sms.example.in/otp",
+        SMS_WEBHOOK_AUTH_TOKEN="prod-token-1234",
+        STAGING_TEST_OTP_ENABLED=False,
+        STAGING_TEST_OTP="482916",
+        STAGING_TEST_ALLOWED_MOBILES="9876501001",
+        SESSION_SECRET_KEY="P" * 40,
+        CORS_ORIGINS="https://app.example.in",
+        PAYMENT_PROOF_STORAGE_DIR=str(tmp_path / "proofs"),
+    )
+    prod_app = create_app(prod_settings)
+    prod_app.dependency_overrides[get_db] = _override_get_db
+    reset_ip_rate_limiter()
+    with TestClient(prod_app) as prod_client:
+        resp = prod_client.post("/api/v1/auth/otp/request", json={"mobile_number": "9876501001"})
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["staging_test_mode"] is False
+        assert body["staging_test_otp"] is None
+        assert "482916" not in resp.text
+
+
+def test_neon_postgres_url_driver_normalization() -> None:
+    s = Settings(
+        DATABASE_URL="postgresql://user:pass@ep-test.ap-southeast-1.aws.neon.tech/db?sslmode=require",
+        DATABASE_MIGRATION_URL="postgres://owner:pass@ep-test.aws.neon.tech/db?sslmode=require",
+    )
+    assert s.DATABASE_URL.startswith("postgresql+psycopg://")
+    assert s.DATABASE_MIGRATION_URL is not None
+    assert s.DATABASE_MIGRATION_URL.startswith("postgresql+psycopg://")

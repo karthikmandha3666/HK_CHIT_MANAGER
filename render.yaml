@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: hk-chit-manager-staging-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    autoDeployTrigger: commit
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: LOG_LEVEL
+        value: INFO
+      - key: OTP_PROVIDER
+        value: static_test
+      - key: STAGING_TEST_OTP_ENABLED
+        value: "true"
+      - key: OTP_RESEND_COOLDOWN_SECONDS
+        value: "30"
+      - key: EXPOSE_API_DOCS_IN_PROD
+        value: "false"
+      - key: PAYMENT_PROOF_STORAGE_DIR
+        value: /app/.storage/payment_proofs
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET_KEY
+        sync: false
+      - key: STAGING_TEST_OTP
+        sync: false
+      - key: STAGING_TEST_ALLOWED_MOBILES
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

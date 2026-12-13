@@ -1,0 +1,11 @@
+.venv
+.env
+.env.*
+.dev_otp_outbox.json
+.storage
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+*.egg-info
+tests

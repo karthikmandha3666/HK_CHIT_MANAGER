@@ -1,0 +1,43 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hk_chit_backend
+    env_file:
+      - .env
+    environment:
+      PORT: "8000"
+      PAYMENT_PROOF_STORAGE_DIR: /app/.storage/payment_proofs
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - hk_chit_proofs:/app/.storage/payment_proofs
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  postgres:
+    profiles: ["local-db"]
+    image: postgres:16-alpine
+    container_name: hk_chit_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-dev}
+      POSTGRES_DB: hk_chit_manager
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - hk_chit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  hk_chit_pgdata:
+  hk_chit_proofs:
