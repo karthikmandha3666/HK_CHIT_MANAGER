@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.core.tenancy import AuthContext, get_current_auth
 from app.db.session import get_db
 from app.schemas.auth import MembershipSummaryOut
@@ -33,9 +34,11 @@ def register_company(
     payload: CompanyRegistrationIn,
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> OrganisationApplicationOut:
-    """Register a new chit fund company in PENDING_APPROVAL status."""
-    org = register_organisation(db, auth=auth, payload=payload)
+    """Register a new chit fund company (PENDING_APPROVAL unless staging auto-approve)."""
+    auto_approve = settings.APP_ENV == "staging" and settings.AUTO_APPROVE_ORGS_IN_STAGING
+    org = register_organisation(db, auth=auth, payload=payload, auto_approve=auto_approve)
     return OrganisationApplicationOut.model_validate(org)
 
 

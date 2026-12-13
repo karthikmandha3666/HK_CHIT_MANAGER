@@ -35,7 +35,7 @@ def request_otp(
 ) -> OtpRequestOut:
     """Issue a time-limited, rate-limited OTP for mobile login."""
     sms_provider = get_sms_provider(settings)
-    challenge, normalized_mobile = request_login_otp(
+    challenge, normalized_mobile, staging_otp = request_login_otp(
         db,
         raw_mobile=payload.mobile_number,
         ip_address=get_client_ip(request),
@@ -45,7 +45,11 @@ def request_otp(
     is_staging_otp = (
         settings.is_staging_static_otp_active
         and isinstance(sms_provider, StaticTestSMSProvider)
-        and normalized_mobile in settings.staging_allowed_mobile_set
+        and (
+            settings.STAGING_TEST_ALLOW_ANY_MOBILE
+            or normalized_mobile in settings.staging_allowed_mobile_set
+        )
+        and staging_otp is not None
     )
     return OtpRequestOut(
         challenge_id=challenge.id,
@@ -57,7 +61,7 @@ def request_otp(
             else "OTP dispatched successfully."
         ),
         staging_test_mode=is_staging_otp,
-        staging_test_otp=settings.STAGING_TEST_OTP if is_staging_otp else None,
+        staging_test_otp=staging_otp if is_staging_otp else None,
     )
 
 

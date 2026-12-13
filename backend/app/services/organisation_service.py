@@ -54,8 +54,9 @@ def register_organisation(
     *,
     auth: AuthContext,
     payload: CompanyRegistrationIn,
+    auto_approve: bool = False,
 ) -> Organisation:
-    """Create a new organisation in PENDING_APPROVAL status for an authenticated user."""
+    """Create a new organisation (PENDING_APPROVAL, or ACTIVE if staging auto-approve)."""
     if auth.user.is_platform_super_admin:
         record_audit_event(
             db,
@@ -91,7 +92,8 @@ def register_organisation(
     org = Organisation(
         name=payload.name.strip(),
         slug=_build_unique_slug(payload.name),
-        status=OrganisationStatus.PENDING_APPROVAL,
+        status=OrganisationStatus.ACTIVE if auto_approve else OrganisationStatus.PENDING_APPROVAL,
+        approved_at=datetime.now(UTC) if auto_approve else None,
         created_by_user_id=auth.user.id,
     )
     db.add(org)
@@ -145,7 +147,11 @@ def register_organisation(
         actor_role=OrganisationRole.COMPANY_ADMIN.value,
         resource_type="organisation",
         resource_id=str(org.id),
-        details={"name": org.name, "status": org.status.value},
+        details={
+            "name": org.name,
+            "status": org.status.value,
+            "auto_approved_staging": auto_approve,
+        },
         ip_address=auth.ip_address,
     )
     db.flush()

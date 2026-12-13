@@ -33,7 +33,7 @@ def request_login_otp(
     ip_address: str | None,
     settings: Settings,
     sms_provider: SMSProvider,
-) -> tuple[OtpChallenge, str]:
+) -> tuple[OtpChallenge, str, str | None]:
     """Generate, rate-limit, persist, and dispatch an OTP challenge."""
     try:
         mobile = normalize_mobile_number(raw_mobile)
@@ -56,7 +56,10 @@ def request_login_otp(
                     "message": "Staging test OTP mode is not active in this environment.",
                 },
             )
-        if mobile not in settings.staging_allowed_mobile_set:
+        if (
+            not settings.STAGING_TEST_ALLOW_ANY_MOBILE
+            and mobile not in settings.staging_allowed_mobile_set
+        ):
             record_audit_event(
                 db,
                 event_type="AUTH_OTP_DENIED_UNAPPROVED_MOBILE",
@@ -139,8 +142,13 @@ def request_login_otp(
         )
 
     challenge_id = uuid.uuid4()
+    staging_otp_code: str | None = None
     if isinstance(sms_provider, StaticTestSMSProvider) and settings.is_staging_static_otp_active:
-        otp_code = settings.STAGING_TEST_OTP or generate_otp_code()
+        if settings.STAGING_TEST_RANDOM_OTP:
+            otp_code = generate_otp_code()
+        else:
+            otp_code = settings.STAGING_TEST_OTP or generate_otp_code()
+        staging_otp_code = otp_code
     else:
         otp_code = generate_otp_code()
     otp_hash = hash_otp(mobile, str(challenge_id), otp_code, settings.SESSION_SECRET_KEY)
@@ -167,7 +175,7 @@ def request_login_otp(
     db.commit()
 
     sms_provider.send_otp(mobile, otp_code, purpose="LOGIN")
-    return challenge, mobile
+    return challenge, mobile, staging_otp_code
 
 
 def get_user_memberships(db: Session, user_id: uuid.UUID) -> list[MembershipSummaryOut]:

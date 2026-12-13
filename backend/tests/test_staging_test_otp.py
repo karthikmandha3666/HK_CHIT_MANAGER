@@ -302,3 +302,121 @@ def test_restore_verify_validates_hk_staging_runtime_strictly(migration_engine) 
         assert hk_app_legacy["least_privilege_valid"] is True
         hk_app_strict = _inspect_role(conn, "hk_app", require_noinherit=True)
         assert hk_app_strict["least_privilege_valid"] is False
+
+
+def test_staging_random_otp_any_mobile_and_auto_approve_in_staging(app_engine, tmp_path) -> None:
+    TestingSessionLocal = sessionmaker(
+        bind=app_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def _override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    reset_ip_rate_limiter()
+    stg_settings = Settings(
+        APP_ENV="staging",
+        OTP_PROVIDER="static_test",
+        STAGING_TEST_OTP_ENABLED=True,
+        STAGING_TEST_OTP=None,
+        STAGING_TEST_ALLOWED_MOBILES="",
+        STAGING_TEST_RANDOM_OTP=True,
+        STAGING_TEST_ALLOW_ANY_MOBILE=True,
+        AUTO_APPROVE_ORGS_IN_STAGING=True,
+        OTP_TTL_SECONDS=300,
+        OTP_MAX_ATTEMPTS=3,
+        OTP_RATE_LIMIT_REQUESTS=5,
+        OTP_RATE_LIMIT_WINDOW_SECONDS=300,
+        OTP_RESEND_COOLDOWN_SECONDS=0,
+        SESSION_SECRET_KEY="R" * 40,
+        DEV_OTP_CAPTURE_FILE=None,
+        PAYMENT_PROOF_STORAGE_DIR=str(tmp_path / "proofs"),
+        CORS_ORIGINS="https://staging.example.in",
+    )
+    app = create_app(stg_settings)
+    app.dependency_overrides[get_db] = _override_get_db
+
+    with TestClient(app) as c:
+        req1 = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876543210"})
+        assert req1.status_code == 200, req1.text
+        otp1 = req1.json()["staging_test_otp"]
+        assert req1.json()["staging_test_mode"] is True
+        assert otp1 and len(otp1) == 6 and otp1.isdigit()
+
+        req2 = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9876543210"})
+        assert req2.status_code == 200, req2.text
+        otp2 = req2.json()["staging_test_otp"]
+        assert otp2 and len(otp2) == 6 and otp2.isdigit()
+
+        # Wrong code fails; latest generated random code authenticates cleanly
+        wrong_otp = "000000" if otp2 != "000000" else "111111"
+        bad_ver = c.post(
+            "/api/v1/auth/otp/verify",
+            json={"mobile_number": "9876543210", "otp_code": wrong_otp},
+        )
+        assert bad_ver.status_code == 401
+
+        ver = c.post(
+            "/api/v1/auth/otp/verify",
+            json={
+                "mobile_number": "9876543210",
+                "otp_code": otp2,
+                "full_name": "Open Pilot Admin",
+            },
+        )
+        assert ver.status_code == 200, ver.text
+        token = ver.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Register company -> ACTIVE immediately without Super Admin approval
+        reg = c.post(
+            "/api/v1/organisations/register",
+            headers=headers,
+            json={
+                "name": "Instant Staging Chits",
+                "legal_name": "Instant Staging Chits Pvt Ltd",
+                "registration_number": "REG-STG-AUTO-1",
+                "pan_or_tax_id": "AABCI1234K",
+                "contact_email": "pilot@example.in",
+                "contact_phone": "9876543210",
+                "address_line1": "101 Pilot Road",
+                "city": "Hyderabad",
+                "state": "Telangana",
+                "pincode": "500001",
+                "head_office_branch_name": "Main Branch",
+                "head_office_branch_code": "HO",
+            },
+        )
+        assert reg.status_code == 201, reg.text
+        org = reg.json()
+        assert org["status"] == "ACTIVE"
+
+        dash = c.get(
+            "/api/v1/company/dashboard",
+            headers={**headers, "X-Company-ID": org["id"]},
+        )
+        assert dash.status_code == 200, dash.text
+
+
+def test_production_and_non_staging_reject_random_otp_and_auto_approve_flags() -> None:
+    base_prod = {
+        "APP_ENV": "production",
+        "SMS_PROVIDER": "webhook",
+        "SMS_WEBHOOK_URL": "https://sms.example.in/otp",
+        "SMS_WEBHOOK_AUTH_TOKEN": "prod-token-1234",
+        "SESSION_SECRET_KEY": "P" * 40,
+        "CORS_ORIGINS": "https://app.example.in",
+    }
+    for bad_flag in (
+        {"STAGING_TEST_RANDOM_OTP": True},
+        {"STAGING_TEST_ALLOW_ANY_MOBILE": True},
+        {"AUTO_APPROVE_ORGS_IN_STAGING": True},
+    ):
+        with pytest.raises(ValidationError):
+            Settings(**base_prod, **bad_flag)
+
+    with pytest.raises(ValidationError):
+        Settings(APP_ENV="development", AUTO_APPROVE_ORGS_IN_STAGING=True)

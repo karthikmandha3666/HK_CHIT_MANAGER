@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     STAGING_TEST_OTP_ENABLED: bool = False
     STAGING_TEST_OTP: str | None = None
     STAGING_TEST_ALLOWED_MOBILES: str = ""
+    STAGING_TEST_RANDOM_OTP: bool = False
+    STAGING_TEST_ALLOW_ANY_MOBILE: bool = False
+    AUTO_APPROVE_ORGS_IN_STAGING: bool = False
     SMS_WEBHOOK_URL: str | None = None
     SMS_WEBHOOK_AUTH_TOKEN: str | None = None
     SMS_WEBHOOK_TIMEOUT_SECONDS: float = 10.0
@@ -87,8 +90,17 @@ class Settings(BaseSettings):
         provider = self.effective_otp_provider
 
         if self.APP_ENV == "production":
-            if self.STAGING_TEST_OTP_ENABLED:
-                raise ValueError("STAGING_TEST_OTP_ENABLED must be false in production.")
+            if (
+                self.STAGING_TEST_OTP_ENABLED
+                or self.STAGING_TEST_RANDOM_OTP
+                or self.STAGING_TEST_ALLOW_ANY_MOBILE
+            ):
+                raise ValueError(
+                    "STAGING_TEST_OTP_ENABLED and staging test OTP flags must be false "
+                    "in production."
+                )
+            if self.AUTO_APPROVE_ORGS_IN_STAGING:
+                raise ValueError("AUTO_APPROVE_ORGS_IN_STAGING must be false in production.")
             if provider in ("dev_local", "static_test") or self.SMS_PROVIDER in (
                 "dev_local",
                 "static_test",
@@ -121,20 +133,36 @@ class Settings(BaseSettings):
             self.DEV_OTP_CAPTURE_FILE = None
             return self
 
-        if provider == "static_test" or self.STAGING_TEST_OTP_ENABLED:
+        if (
+            provider == "static_test"
+            or self.STAGING_TEST_OTP_ENABLED
+            or self.STAGING_TEST_RANDOM_OTP
+            or self.STAGING_TEST_ALLOW_ANY_MOBILE
+            or self.AUTO_APPROVE_ORGS_IN_STAGING
+        ):
             if self.APP_ENV != "staging":
                 raise ValueError(
-                    "OTP_PROVIDER='static_test' and STAGING_TEST_OTP_ENABLED=true are permitted "
+                    "Staging test OTP and staging auto-approve flags are permitted "
                     "only when APP_ENV='staging'."
                 )
-            if not (provider == "static_test" and self.STAGING_TEST_OTP_ENABLED):
+            if (
+                provider == "static_test"
+                or self.STAGING_TEST_OTP_ENABLED
+                or self.STAGING_TEST_RANDOM_OTP
+                or self.STAGING_TEST_ALLOW_ANY_MOBILE
+            ) and not (provider == "static_test" and self.STAGING_TEST_OTP_ENABLED):
                 raise ValueError(
                     "Staging test OTP requires both OTP_PROVIDER='static_test' and "
                     "STAGING_TEST_OTP_ENABLED=true."
                 )
-            if not self.STAGING_TEST_OTP or not re.fullmatch(r"\d{6}", self.STAGING_TEST_OTP):
+            if (
+                provider == "static_test"
+                and not self.STAGING_TEST_RANDOM_OTP
+                and (not self.STAGING_TEST_OTP or not re.fullmatch(r"\d{6}", self.STAGING_TEST_OTP))
+            ):
                 raise ValueError(
-                    "STAGING_TEST_OTP must be configured as an exact 6-digit numeric code."
+                    "STAGING_TEST_OTP must be configured as an exact 6-digit numeric code "
+                    "unless STAGING_TEST_RANDOM_OTP=true."
                 )
             # Validate all allowlisted numbers cleanly at startup
             _ = self.staging_allowed_mobile_set
@@ -152,7 +180,7 @@ class Settings(BaseSettings):
             self.APP_ENV == "staging"
             and self.STAGING_TEST_OTP_ENABLED
             and self.effective_otp_provider == "static_test"
-            and bool(self.STAGING_TEST_OTP)
+            and (self.STAGING_TEST_RANDOM_OTP or bool(self.STAGING_TEST_OTP))
         )
 
     @property
