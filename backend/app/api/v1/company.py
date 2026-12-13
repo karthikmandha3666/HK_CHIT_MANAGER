@@ -21,6 +21,7 @@ from app.models.scheme import ChitScheme, SchemeSubscription
 from app.models.security import AuditLog
 from app.schemas.directory import InvitationResendIn
 from app.schemas.organisation import (
+    AdminSubscriptionSummaryOut,
     AuditLogOut,
     BranchCreateIn,
     BranchOut,
@@ -176,6 +177,7 @@ def _serialize_branding(ctx: TenantContext, profile: CompanyProfile) -> CompanyB
         pilot_max_members=profile.pilot_max_members,
         pilot_max_schemes=profile.pilot_max_schemes,
         data_export_enabled=profile.data_export_enabled,
+        subscription=AdminSubscriptionSummaryOut(plan_code=profile.subscription_plan),
     )
 
 

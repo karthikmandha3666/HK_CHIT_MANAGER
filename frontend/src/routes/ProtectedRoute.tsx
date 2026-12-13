@@ -19,24 +19,6 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export function RequireSuperAdmin({ children }: { children: React.ReactNode }) {
-  const { user, isInitializing } = useAuth();
-  if (isInitializing) {
-    return (
-      <div className="min-h-screen bg-surface flex items-center justify-center p-4">
-        <LoadingState label="Checking privileges..." />
-      </div>
-    );
-  }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  if (!user.is_platform_super_admin) {
-    return <Navigate to="/select-company" replace />;
-  }
-  return <>{children}</>;
-}
-
 function RequireActiveRole({
   role,
   children,
@@ -56,7 +38,7 @@ function RequireActiveRole({
     return <Navigate to="/login" replace />;
   }
   if (user.is_platform_super_admin) {
-    return <Navigate to="/admin/organisations" replace />;
+    return <Navigate to="/select-company" replace />;
   }
   if (
     !activeMembership ||

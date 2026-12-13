@@ -34,13 +34,11 @@ import { MemberSchemesPage } from "./pages/MemberSchemesPage";
 import { MemberSubmitPaymentPage } from "./pages/MemberSubmitPaymentPage";
 import { MemberSupportPage } from "./pages/MemberSupportPage";
 import { OtpVerifyPage } from "./pages/OtpVerifyPage";
-import { SuperAdminDashboardPage } from "./pages/SuperAdminDashboardPage";
 import {
   RequireActiveAgent,
   RequireActiveCompanyAdmin,
   RequireActiveMember,
   RequireAuth,
-  RequireSuperAdmin,
 } from "./routes/ProtectedRoute";
 
 export function App() {
@@ -304,16 +302,6 @@ export function App() {
               <RequireActiveMember>
                 <MemberAuctionsPage />
               </RequireActiveMember>
-            }
-          />
-
-          {/* Platform Super Admin Console */}
-          <Route
-            path="/admin/organisations"
-            element={
-              <RequireSuperAdmin>
-                <SuperAdminDashboardPage />
-              </RequireSuperAdmin>
             }
           />
 

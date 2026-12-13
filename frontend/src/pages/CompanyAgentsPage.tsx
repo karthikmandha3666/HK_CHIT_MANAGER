@@ -5,6 +5,7 @@ import {
   ErrorBanner,
   InfoBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconAgent, IconSearch } from "../components/common/Icons";
@@ -126,30 +127,30 @@ export function CompanyAgentsPage() {
       {notice && <InfoBanner tone="success" message={notice} />}
 
       {/* KPI Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col gap-1">
+      <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col gap-1">
           <span className="text-label-md font-semibold text-on-surface-variant">
             Total Agents
           </span>
-          <span className="font-headline text-display-lg text-on-surface tabular-nums">
+          <span className="font-headline text-headline-lg sm:text-display-lg text-on-surface tabular-nums">
             {total}
           </span>
           <span className="text-body-sm text-success">
             {activeCount} active agents
           </span>
         </article>
-        <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col gap-1">
+        <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col gap-1">
           <span className="text-label-md font-semibold text-on-surface-variant">
             Assigned Members
           </span>
-          <span className="font-headline text-display-lg text-secondary tabular-nums">
+          <span className="font-headline text-headline-lg sm:text-display-lg text-secondary tabular-nums">
             {totalAssigned}
           </span>
           <span className="text-body-sm text-on-surface-variant">
             Covered across active zones
           </span>
         </article>
-        <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col gap-1">
+        <article className="col-span-2 sm:col-span-1 bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col gap-1">
           <span className="text-label-md font-semibold text-on-surface-variant">
             Access Scope
           </span>
@@ -238,7 +239,7 @@ export function CompanyAgentsPage() {
           <h2 className="font-headline text-headline-sm text-on-surface">
             Collection Agents Roster
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <label className="relative block">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
                 <IconSearch className="w-4 h-4" />
@@ -248,14 +249,14 @@ export function CompanyAgentsPage() {
                 placeholder="Search agent or zone..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 pr-3 py-1.5 rounded-lg border border-outline-variant text-body-md w-56"
+                className="pl-9 pr-3 py-2 rounded-lg border border-outline-variant text-body-md w-full sm:w-56"
               />
             </label>
             <select
               aria-label="Filter agent status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-outline-variant text-body-md"
+              className="px-3 py-2 rounded-lg border border-outline-variant text-body-md w-full sm:w-auto"
             >
               <option value="">All Statuses</option>
               <option value="ACTIVE">ACTIVE</option>
@@ -277,78 +278,132 @@ export function CompanyAgentsPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-surface-container-low/60 border-b border-outline-variant/50">
-                <tr>
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Agent ID
-                  </th>
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Agent &amp; Zone
-                  </th>
-                  <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
-                    Assigned Members
-                  </th>
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Portal Link
-                  </th>
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
-                    Control
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/30">
-                {agents.map((ag) => (
-                  <tr key={ag.id} className="hover:bg-surface-container-low/40">
-                    <td className="px-4 py-3.5 font-mono text-mono-md text-on-surface-variant">
-                      {ag.agent_code}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="text-title-md font-semibold text-on-surface block">
-                        {ag.full_name}
-                      </span>
-                      <span className="text-body-sm text-on-surface-variant font-mono">
-                        {ag.zone ? `${ag.zone} • ` : ""}
-                        {ag.mobile_number}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-right tabular-nums text-body-md font-semibold">
+          <ResponsiveListView
+            items={agents}
+            renderMobileCard={(ag) => (
+              <div key={ag.id} className="p-4 flex flex-col gap-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-title-md font-semibold text-on-surface block truncate">
+                      {ag.full_name}
+                    </span>
+                    <span className="font-mono text-mono-md text-on-surface-variant block">
+                      {ag.agent_code} • {ag.zone ? `${ag.zone} • ` : ""}
+                      {ag.mobile_number}
+                    </span>
+                  </div>
+                  <StatusBadge status={ag.status} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant/30 text-body-sm">
+                  <div>
+                    <span className="text-label-sm text-on-surface-variant block">
+                      Assigned Members
+                    </span>
+                    <span className="font-semibold tabular-nums">
                       {ag.assigned_member_count}
-                    </td>
-                    <td className="px-4 py-3.5 text-body-sm text-on-surface-variant">
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-label-sm text-on-surface-variant block">
+                      Portal Link
+                    </span>
+                    <span>
                       {ag.user_id
                         ? `Linked (${ag.membership_status ?? "ACTIVE"})`
                         : "Pending OTP"}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <StatusBadge status={ag.status} />
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <select
-                        aria-label={`Status for ${ag.full_name}`}
-                        value={ag.status}
-                        onChange={(e) =>
-                          void handleStatusChange(
-                            ag.id,
-                            e.target.value as AgentStatus,
-                          )
-                        }
-                        className="px-2.5 py-1 rounded-lg border border-outline-variant text-body-sm bg-surface-container-lowest"
-                      >
-                        <option value="ACTIVE">ACTIVE</option>
-                        <option value="INACTIVE">INACTIVE</option>
-                        <option value="SUSPENDED">SUSPENDED</option>
-                      </select>
-                    </td>
+                    </span>
+                  </div>
+                </div>
+                <select
+                  aria-label={`Status for ${ag.full_name}`}
+                  value={ag.status}
+                  onChange={(e) =>
+                    void handleStatusChange(
+                      ag.id,
+                      e.target.value as AgentStatus,
+                    )
+                  }
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm bg-surface-container-lowest"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                  <option value="SUSPENDED">SUSPENDED</option>
+                </select>
+              </div>
+            )}
+            renderDesktopTable={() => (
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-surface-container-low/60 border-b border-outline-variant/50">
+                  <tr>
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Agent ID
+                    </th>
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Agent &amp; Zone
+                    </th>
+                    <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
+                      Assigned Members
+                    </th>
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Portal Link
+                    </th>
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
+                      Control
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/30">
+                  {agents.map((ag) => (
+                    <tr key={ag.id} className="hover:bg-surface-container-low/40">
+                      <td className="px-4 py-3.5 font-mono text-mono-md text-on-surface-variant">
+                        {ag.agent_code}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="text-title-md font-semibold text-on-surface block">
+                          {ag.full_name}
+                        </span>
+                        <span className="text-body-sm text-on-surface-variant font-mono">
+                          {ag.zone ? `${ag.zone} • ` : ""}
+                          {ag.mobile_number}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right tabular-nums text-body-md font-semibold">
+                        {ag.assigned_member_count}
+                      </td>
+                      <td className="px-4 py-3.5 text-body-sm text-on-surface-variant">
+                        {ag.user_id
+                          ? `Linked (${ag.membership_status ?? "ACTIVE"})`
+                          : "Pending OTP"}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={ag.status} />
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <select
+                          aria-label={`Status for ${ag.full_name}`}
+                          value={ag.status}
+                          onChange={(e) =>
+                            void handleStatusChange(
+                              ag.id,
+                              e.target.value as AgentStatus,
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg border border-outline-variant text-body-sm bg-surface-container-lowest"
+                        >
+                          <option value="ACTIVE">ACTIVE</option>
+                          <option value="INACTIVE">INACTIVE</option>
+                          <option value="SUSPENDED">SUSPENDED</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          />
         )}
       </section>
     </CompanyWorkspaceShell>

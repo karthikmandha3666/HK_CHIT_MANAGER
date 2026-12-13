@@ -1,13 +1,45 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ErrorBanner, OnboardingLayout } from "../components/common/AppUI";
 import { useAuth } from "../contexts/AuthContext";
 import { ApiError, apiRequest } from "../lib/apiClient";
-import type { OrganisationApplicationOut } from "../types/api";
+import type {
+  AdminSubscriptionSummaryOut,
+  OrganisationApplicationOut,
+} from "../types/api";
+
+const DEFAULT_ADMIN_PLAN: AdminSubscriptionSummaryOut = {
+  plan_code: "STANDARD",
+  plan_name: "Company Admin Standard Plan",
+  applicable_role: "COMPANY_ADMIN",
+  billing_cycle: "MONTHLY",
+  monthly_price_inr: "499.00",
+  discount_percent: 100,
+  discount_amount_inr: "499.00",
+  payable_today_inr: "0.00",
+  currency: "INR",
+  member_and_agent_fee_inr: "0.00",
+  payment_gateway_required: false,
+  discount_label: "100% Launch Discount Applied (₹0 payable now)",
+};
 
 export function CompanyRegisterPage() {
-  const { token, user, refreshSession } = useAuth();
+  const { token, user, switchOrganisation } = useAuth();
   const navigate = useNavigate();
+  const [plan, setPlan] =
+    useState<AdminSubscriptionSummaryOut>(DEFAULT_ADMIN_PLAN);
+
+  useEffect(() => {
+    if (!token) return;
+    void apiRequest<AdminSubscriptionSummaryOut>(
+      "/organisations/subscription-plan",
+      { token },
+    )
+      .then((res) => setPlan(res))
+      .catch(() => {
+        // Keep safe default plan values
+      });
+  }, [token]);
 
   const [form, setForm] = useState({
     name: "",
@@ -39,19 +71,22 @@ export function CompanyRegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await apiRequest<OrganisationApplicationOut>("/organisations/register", {
-        method: "POST",
-        token,
-        body: {
-          ...form,
-          registration_number: form.registration_number || null,
-          pan_or_tax_id: form.pan_or_tax_id || null,
-          contact_email: form.contact_email || null,
-          address_line2: form.address_line2 || null,
+      const created = await apiRequest<OrganisationApplicationOut>(
+        "/organisations/register",
+        {
+          method: "POST",
+          token,
+          body: {
+            ...form,
+            registration_number: form.registration_number || null,
+            pan_or_tax_id: form.pan_or_tax_id || null,
+            contact_email: form.contact_email || null,
+            address_line2: form.address_line2 || null,
+          },
         },
-      });
-      await refreshSession();
-      navigate("/company-status");
+      );
+      await switchOrganisation(created.id);
+      navigate("/company/dashboard");
     } catch (err) {
       if (err instanceof ApiError) {
         setError({ code: err.code, message: err.message });
@@ -71,11 +106,59 @@ export function CompanyRegisterPage() {
   return (
     <OnboardingLayout
       title="Register Your Chit Fund Company"
-      subtitle="Submit your statutory registration details and head-office branch for Platform Super Admin approval."
-      headerSubtitle="Company Onboarding"
+      subtitle="Enter your statutory company and head-office branch details to activate your Company Admin workspace immediately."
+      headerSubtitle="Company Admin Onboarding"
       maxWidth="max-w-4xl"
     >
       {error && <ErrorBanner code={error.code} message={error.message} />}
+
+      <section
+        data-testid="admin-subscription-card"
+        className="bg-surface-container-lowest rounded-xl border border-secondary/45 p-5 shadow-sm flex flex-col gap-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-label-md uppercase tracking-wider text-secondary font-semibold block">
+              Company Admin Subscription Plan
+            </span>
+            <h2 className="font-headline text-headline-sm text-on-surface">
+              {plan.plan_name}
+            </h2>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-label-md font-semibold">
+            {plan.discount_percent}% Launch Discount
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-body-md pt-1">
+          <div className="p-3 rounded-lg bg-surface-container-low">
+            <span className="text-body-sm text-on-surface-variant block">
+              Standard Monthly Price
+            </span>
+            <strong className="line-through text-on-surface-variant font-mono">
+              ₹{plan.monthly_price_inr}/month
+            </strong>
+          </div>
+          <div className="p-3 rounded-lg bg-surface-container-low">
+            <span className="text-body-sm text-on-surface-variant block">
+              Launch Discount
+            </span>
+            <strong className="text-secondary font-mono">
+              {plan.discount_percent}% (-₹{plan.discount_amount_inr})
+            </strong>
+          </div>
+          <div className="p-3 rounded-lg bg-secondary-container/40 border border-secondary/30">
+            <span className="text-body-sm text-on-surface-variant block">
+              Payable Today (Company Admin)
+            </span>
+            <strong className="text-secondary font-mono text-title-md">
+              ₹{plan.payable_today_inr}
+            </strong>
+          </div>
+        </div>
+        <p className="text-body-sm text-on-surface-variant">
+          Applies only when onboarding as a <strong>Company Admin</strong>. Invited Members and Collection Agents use HK Chit Manager at ₹{plan.member_and_agent_fee_inr}. Instant activation — no manual approval required.
+        </p>
+      </section>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <section className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-6 shadow-sm flex flex-col gap-4">
@@ -256,8 +339,8 @@ export function CompanyRegisterPage() {
             >
               <span className="text-label-lg font-semibold">
                 {submitting
-                  ? "Submitting Application..."
-                  : "Submit Company Application"}
+                  ? "Activating Company Workspace..."
+                  : "Activate Company Workspace (₹0 Today)"}
               </span>
             </button>
           </div>

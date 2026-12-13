@@ -5,6 +5,7 @@ import {
   EmptyState,
   ErrorBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconMembers, IconSearch } from "../components/common/Icons";
@@ -179,8 +180,59 @@ export function CompanyMembersPage() {
           }
         />
       ) : (
-        <section className="bg-surface-container-lowest rounded-md border border-outline-variant/50 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+        <ResponsiveListView
+          items={members}
+          renderMobileCard={(m) => (
+            <div key={m.id} className="p-4 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-mono text-body-sm text-secondary block">
+                    {m.member_code}
+                  </span>
+                  <Link
+                    to={`/company/members/${m.id}`}
+                    className="text-title-md font-semibold text-on-surface hover:text-secondary block truncate"
+                  >
+                    {m.full_name}
+                  </Link>
+                  <span className="font-mono text-mono-md text-on-surface-variant block">
+                    {m.mobile_number}
+                    {m.city ? ` • ${m.city}` : ""}
+                  </span>
+                </div>
+                <StatusBadge status={m.status} />
+              </div>
+              <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/30">
+                <label className="flex flex-col gap-1">
+                  <span className="text-label-sm text-on-surface-variant">
+                    Assigned Agent
+                  </span>
+                  <select
+                    aria-label={`Assign agent for ${m.full_name}`}
+                    value={m.assigned_agent_id ?? ""}
+                    onChange={(e) => void handleAssign(m.id, e.target.value)}
+                    className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm bg-surface-container-lowest focus:border-secondary focus:outline-none"
+                  >
+                    <option value="">Unassigned</option>
+                    {agents
+                      .filter((a) => a.status === "ACTIVE")
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.full_name} ({a.agent_code})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <Link
+                  to={`/company/members/${m.id}`}
+                  className="w-full min-h-[40px] inline-flex items-center justify-center rounded-lg border border-outline-variant text-secondary text-label-md font-semibold hover:bg-surface-container-low"
+                >
+                  View Details
+                </Link>
+              </div>
+            </div>
+          )}
+          renderDesktopTable={() => (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
@@ -251,33 +303,34 @@ export function CompanyMembersPage() {
                 ))}
               </tbody>
             </table>
-          </div>
-
-          <div className="px-4 py-3 border-t border-outline-variant/40 flex items-center justify-between text-body-sm text-on-surface-variant">
-            <span>
-              Showing {members.length} of {total} members (Page {page} of{" "}
-              {totalPages})
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded border border-outline-variant disabled:opacity-50 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="px-3 py-1 rounded border border-outline-variant disabled:opacity-50 cursor-pointer"
-              >
-                Next
-              </button>
+          )}
+          footer={
+            <div className="px-4 py-3 border-t border-outline-variant/40 flex flex-wrap items-center justify-between gap-2 text-body-sm text-on-surface-variant">
+              <span>
+                Showing {members.length} of {total} members (Page {page} of{" "}
+                {totalPages})
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 min-h-[36px] rounded border border-outline-variant disabled:opacity-50 cursor-pointer"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3 py-1.5 min-h-[36px] rounded border border-outline-variant disabled:opacity-50 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
+          }
+        />
       )}
     </CompanyWorkspaceShell>
   );

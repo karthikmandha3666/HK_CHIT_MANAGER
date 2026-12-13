@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -30,6 +31,23 @@ class CompanyRegistrationIn(BaseModel):
     pincode: str = Field(..., min_length=6, max_length=10, pattern=r"^\d{6}$")
     head_office_branch_name: str = Field(default="Head Office", min_length=2, max_length=150)
     head_office_branch_code: str = Field(default="HO", min_length=2, max_length=40)
+
+
+class AdminSubscriptionSummaryOut(BaseModel):
+    """Company Admin subscription pricing summary (₹499/month, 100% launch discount)."""
+
+    plan_code: str = "STANDARD"
+    plan_name: str = "Company Admin Standard Plan"
+    applicable_role: str = "COMPANY_ADMIN"
+    billing_cycle: str = "MONTHLY"
+    monthly_price_inr: Decimal = Decimal("499.00")
+    discount_percent: int = 100
+    discount_amount_inr: Decimal = Decimal("499.00")
+    payable_today_inr: Decimal = Decimal("0.00")
+    currency: str = "INR"
+    member_and_agent_fee_inr: Decimal = Decimal("0.00")
+    payment_gateway_required: bool = False
+    discount_label: str = "100% Launch Discount Applied (₹0 payable now)"
 
 
 class CompanyProfileOut(BaseModel):
@@ -67,6 +85,7 @@ class OrganisationApplicationOut(BaseModel):
     approved_at: datetime | None
     created_at: datetime
     profile: CompanyProfileOut | None = None
+    subscription: AdminSubscriptionSummaryOut = Field(default_factory=AdminSubscriptionSummaryOut)
 
 
 class AdminDecisionIn(BaseModel):
@@ -150,6 +169,7 @@ class CompanyDashboardOut(BaseModel):
     pending_invitation_count: int
     member_profile_count: int = 0
     agent_profile_count: int = 0
+    subscription: AdminSubscriptionSummaryOut = Field(default_factory=AdminSubscriptionSummaryOut)
     notice: str
 
 
@@ -168,6 +188,7 @@ class CompanyBrandingOut(BaseModel):
     pilot_max_members: int
     pilot_max_schemes: int
     data_export_enabled: bool
+    subscription: AdminSubscriptionSummaryOut = Field(default_factory=AdminSubscriptionSummaryOut)
 
 
 class CompanyBrandingUpdateIn(BaseModel):

@@ -36,4 +36,51 @@ describe("Mobile Pilot Staging Safeguards", () => {
     const prodMod = await import("../../src/components/common/StagingBuildBadge");
     expect(renderToStaticMarkup(<prodMod.StagingBuildBadge />)).toBe("");
   });
+
+  it("renders Admin mobile bottom navigation and Agent portal bottom navigation", async () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => null,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    const { MemoryRouter } = await import("react-router-dom");
+    const { AuthProvider } = await import("../../src/contexts/AuthContext");
+    const { CompanyWorkspaceShell, MobilePortalShell, ResponsiveListView } = await import(
+      "../../src/components/common/AppUI"
+    );
+
+    const adminHtml = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/company/dashboard"]}>
+        <AuthProvider>
+          <CompanyWorkspaceShell companyName="Sri Lakshmi Chits" title="Dashboard">
+            <div>Content</div>
+          </CompanyWorkspaceShell>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(adminHtml).toContain("Admin mobile navigation");
+    expect(adminHtml).toContain("/company/payment-submissions");
+
+    const agentHtml = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/agent/members"]}>
+        <AuthProvider>
+          <MobilePortalShell portalLabel="Agent" title="Assigned Members">
+            <div>Agent Body</div>
+          </MobilePortalShell>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(agentHtml).toContain("Agent portal navigation");
+    expect(agentHtml).toContain("/agent/collect");
+    expect(agentHtml).toContain("/agent/handovers");
+
+    const tableHtml = renderToStaticMarkup(
+      <ResponsiveListView
+        items={[{ id: "1", name: "Item A" }]}
+        renderMobileCard={(item) => <div key={item.id}>{item.name}</div>}
+        renderDesktopTable={() => <table><tbody><tr><td>Item A</td></tr></tbody></table>}
+      />,
+    );
+    expect(tableHtml).toContain("<table>");
+  });
 });

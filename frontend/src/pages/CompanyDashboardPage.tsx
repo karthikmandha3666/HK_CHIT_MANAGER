@@ -5,6 +5,7 @@ import {
   ErrorBanner,
   InfoBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconAgent, IconMembers } from "../components/common/Icons";
@@ -189,17 +190,17 @@ export function CompanyDashboardPage() {
           <InfoBanner tone="info" message={dashboard.notice} />
 
           {/* KPI Summary Cards */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
-            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col justify-between gap-2">
+          <section className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label-md font-semibold text-on-surface-variant">
                   Enrolled Members
                 </span>
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface-container-low text-primary-container">
-                  <IconMembers className="w-5 h-5" />
+                <span className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-surface-container-low text-primary-container shrink-0">
+                  <IconMembers className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
               </div>
-              <span className="font-headline text-display-lg text-on-surface tabular-nums">
+              <span className="font-headline text-headline-lg sm:text-display-lg text-on-surface tabular-nums">
                 {dashboard.member_profile_count}
               </span>
               <Link
@@ -210,16 +211,16 @@ export function CompanyDashboardPage() {
               </Link>
             </article>
 
-            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col justify-between gap-2">
+            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label-md font-semibold text-on-surface-variant">
                   Collection Agents
                 </span>
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-secondary-container/60 text-on-secondary-container">
-                  <IconAgent className="w-5 h-5" />
+                <span className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-secondary-container/60 text-on-secondary-container shrink-0">
+                  <IconAgent className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
               </div>
-              <span className="font-headline text-display-lg text-on-surface tabular-nums">
+              <span className="font-headline text-headline-lg sm:text-display-lg text-on-surface tabular-nums">
                 {dashboard.agent_profile_count}
               </span>
               <Link
@@ -230,11 +231,11 @@ export function CompanyDashboardPage() {
               </Link>
             </article>
 
-            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col justify-between gap-2">
+            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col justify-between gap-2">
               <span className="text-label-md font-semibold text-on-surface-variant">
                 Active Branches
               </span>
-              <span className="font-headline text-display-lg text-on-surface tabular-nums">
+              <span className="font-headline text-headline-lg sm:text-display-lg text-on-surface tabular-nums">
                 {dashboard.branch_count}
               </span>
               <span className="text-body-sm text-on-surface-variant">
@@ -243,11 +244,11 @@ export function CompanyDashboardPage() {
               </span>
             </article>
 
-            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-5 shadow-sm flex flex-col justify-between gap-2">
+            <article className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-3.5 sm:p-5 shadow-sm flex flex-col justify-between gap-2">
               <span className="text-label-md font-semibold text-on-surface-variant">
                 Pending Invitations
               </span>
-              <span className="font-headline text-display-lg text-secondary tabular-nums">
+              <span className="font-headline text-headline-lg sm:text-display-lg text-secondary tabular-nums">
                 {dashboard.pending_invitation_count}
               </span>
               <div>
@@ -386,61 +387,86 @@ export function CompanyDashboardPage() {
           </div>
 
           {/* Memberships Table */}
-          <section className="bg-surface-container-lowest rounded-md border border-outline-variant/50 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-outline-variant/40">
-              <h2 className="font-headline text-headline-sm text-on-surface">
-                Organisation Memberships
-              </h2>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
-                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                      User / Mobile
-                    </th>
-                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                      Role
-                    </th>
-                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                      Status
-                    </th>
-                    <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant/30">
-                  {members.map((m) => (
-                    <tr key={m.id} className="hover:bg-surface-container-low/40">
-                      <td className="px-4 py-3">
-                        <span className="text-title-md font-semibold text-on-surface block">
-                          {m.full_name ?? "Unnamed User"}
-                        </span>
-                        <span className="font-mono text-mono-md text-on-surface-variant">
-                          {m.mobile_number}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-body-md">{m.role}</td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={m.status} />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {m.status === "ACTIVE" && (
-                          <button
-                            type="button"
-                            onClick={() => void handleRevokeMembership(m.id)}
-                            className="px-3 py-1 rounded-lg border border-error/40 text-error hover:bg-error-container/40 text-label-md font-semibold cursor-pointer transition-colors"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </td>
+          <section className="flex flex-col gap-3">
+            <h2 className="font-headline text-headline-sm text-on-surface px-1">
+              Organisation Memberships
+            </h2>
+            <ResponsiveListView
+              items={members}
+              renderMobileCard={(m) => (
+                <div key={m.id} className="p-4 flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-title-md font-semibold text-on-surface block truncate">
+                        {m.full_name ?? "Unnamed User"}
+                      </span>
+                      <span className="font-mono text-mono-md text-on-surface-variant block">
+                        {m.mobile_number} • {m.role}
+                      </span>
+                    </div>
+                    <StatusBadge status={m.status} />
+                  </div>
+                  {m.status === "ACTIVE" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRevokeMembership(m.id)}
+                      className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-error/40 text-error hover:bg-error-container/40 text-label-md font-semibold cursor-pointer transition-colors"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              )}
+              renderDesktopTable={() => (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
+                      <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                        User / Mobile
+                      </th>
+                      <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                        Role
+                      </th>
+                      <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
+                        Action
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/30">
+                    {members.map((m) => (
+                      <tr key={m.id} className="hover:bg-surface-container-low/40">
+                        <td className="px-4 py-3">
+                          <span className="text-title-md font-semibold text-on-surface block">
+                            {m.full_name ?? "Unnamed User"}
+                          </span>
+                          <span className="font-mono text-mono-md text-on-surface-variant">
+                            {m.mobile_number}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-body-md">{m.role}</td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={m.status} />
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {m.status === "ACTIVE" && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRevokeMembership(m.id)}
+                              className="px-3 py-1 rounded-lg border border-error/40 text-error hover:bg-error-container/40 text-label-md font-semibold cursor-pointer transition-colors"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            />
           </section>
         </>
       )}

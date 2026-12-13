@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     STAGING_TEST_OTP_ENABLED: bool = False
     STAGING_TEST_OTP: str | None = None
     STAGING_TEST_ALLOWED_MOBILES: str = ""
-    STAGING_TEST_RANDOM_OTP: bool = False
-    STAGING_TEST_ALLOW_ANY_MOBILE: bool = False
+    STAGING_TEST_RANDOM_OTP: bool | None = None
+    STAGING_TEST_ALLOW_ANY_MOBILE: bool | None = None
     AUTO_APPROVE_ORGS_IN_STAGING: bool = False
     SMS_WEBHOOK_URL: str | None = None
     SMS_WEBHOOK_AUTH_TOKEN: str | None = None
@@ -136,8 +136,8 @@ class Settings(BaseSettings):
         if (
             provider == "static_test"
             or self.STAGING_TEST_OTP_ENABLED
-            or self.STAGING_TEST_RANDOM_OTP
-            or self.STAGING_TEST_ALLOW_ANY_MOBILE
+            or self.STAGING_TEST_RANDOM_OTP is True
+            or self.STAGING_TEST_ALLOW_ANY_MOBILE is True
             or self.AUTO_APPROVE_ORGS_IN_STAGING
         ):
             if self.APP_ENV != "staging":
@@ -148,8 +148,8 @@ class Settings(BaseSettings):
             if (
                 provider == "static_test"
                 or self.STAGING_TEST_OTP_ENABLED
-                or self.STAGING_TEST_RANDOM_OTP
-                or self.STAGING_TEST_ALLOW_ANY_MOBILE
+                or self.STAGING_TEST_RANDOM_OTP is True
+                or self.STAGING_TEST_ALLOW_ANY_MOBILE is True
             ) and not (provider == "static_test" and self.STAGING_TEST_OTP_ENABLED):
                 raise ValueError(
                     "Staging test OTP requires both OTP_PROVIDER='static_test' and "
@@ -157,7 +157,7 @@ class Settings(BaseSettings):
                 )
             if (
                 provider == "static_test"
-                and not self.STAGING_TEST_RANDOM_OTP
+                and not self.is_staging_random_otp_enabled
                 and (not self.STAGING_TEST_OTP or not re.fullmatch(r"\d{6}", self.STAGING_TEST_OTP))
             ):
                 raise ValueError(
@@ -175,12 +175,28 @@ class Settings(BaseSettings):
         return (self.OTP_PROVIDER or self.SMS_PROVIDER).strip().lower()
 
     @property
+    def is_staging_random_otp_enabled(self) -> bool:
+        if self.APP_ENV != "staging":
+            return False
+        if self.STAGING_TEST_RANDOM_OTP is not None:
+            return self.STAGING_TEST_RANDOM_OTP
+        return self.STAGING_TEST_OTP_ENABLED and self.effective_otp_provider == "static_test"
+
+    @property
+    def is_staging_allow_any_mobile_enabled(self) -> bool:
+        if self.APP_ENV != "staging":
+            return False
+        if self.STAGING_TEST_ALLOW_ANY_MOBILE is not None:
+            return self.STAGING_TEST_ALLOW_ANY_MOBILE
+        return self.STAGING_TEST_OTP_ENABLED and self.effective_otp_provider == "static_test"
+
+    @property
     def is_staging_static_otp_active(self) -> bool:
         return (
             self.APP_ENV == "staging"
             and self.STAGING_TEST_OTP_ENABLED
             and self.effective_otp_provider == "static_test"
-            and (self.STAGING_TEST_RANDOM_OTP or bool(self.STAGING_TEST_OTP))
+            and (self.is_staging_random_otp_enabled or bool(self.STAGING_TEST_OTP))
         )
 
     @property

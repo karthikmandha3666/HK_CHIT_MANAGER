@@ -4,6 +4,7 @@ import {
   ErrorBanner,
   LoadingState,
   OnboardingLayout,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconRefresh } from "../components/common/Icons";
@@ -153,8 +154,8 @@ export function SuperAdminDashboardPage() {
           description="No organisations found for the selected status filter."
         />
       ) : (
-        <section className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-outline-variant/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="flex flex-col gap-3">
+          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-headline text-headline-md text-on-surface">
               Registered Chit Fund Companies
             </h2>
@@ -167,103 +168,171 @@ export function SuperAdminDashboardPage() {
             />
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Company Name
-                  </th>
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Location &amp; Contact
-                  </th>
-                  <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
-                    Governance Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/30">
-                {filteredOrgs.map((org) => (
-                  <tr
-                    key={org.id}
-                    className="hover:bg-surface-container-low/40 align-top"
-                  >
-                    <td className="px-4 py-4">
-                      <strong className="text-title-md font-semibold text-on-surface block">
-                        {org.name}
-                      </strong>
-                      <span className="text-body-sm text-on-surface-variant block">
-                        {org.profile?.legal_name ?? "—"}
+          <ResponsiveListView
+            items={filteredOrgs}
+            renderMobileCard={(org) => (
+              <div key={org.id} className="p-4 flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <strong className="text-title-md font-semibold text-on-surface block truncate">
+                      {org.name}
+                    </strong>
+                    <span className="text-body-sm text-on-surface-variant block">
+                      {org.profile?.legal_name ?? "—"}
+                    </span>
+                    {org.profile?.registration_number && (
+                      <span className="font-mono text-body-sm text-on-surface-variant block">
+                        {org.profile.registration_number}
                       </span>
-                      {org.profile?.registration_number && (
-                        <span className="font-mono text-mono-md text-on-surface-variant block mt-0.5">
-                          {org.profile.registration_number}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-4 text-body-md">
-                      <div>
-                        {org.profile?.city}, {org.profile?.state} -{" "}
-                        {org.profile?.pincode}
-                      </div>
-                      <div className="font-mono text-mono-md text-on-surface-variant">
-                        {org.profile?.contact_phone ?? "—"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4">
-                      <StatusBadge status={org.status} />
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <div className="flex flex-wrap justify-end items-center gap-2">
-                        <input
-                          placeholder="Reason (required for reject/disable)"
-                          value={reasonByOrg[org.id] ?? ""}
-                          onChange={(e) =>
-                            setReasonByOrg((prev) => ({
-                              ...prev,
-                              [org.id]: e.target.value,
-                            }))
-                          }
-                          className="px-2.5 py-1.5 rounded-lg border border-outline-variant text-body-sm w-56 focus:border-secondary focus:outline-none"
-                        />
-                        {(org.status === "PENDING_APPROVAL" ||
-                          org.status === "DISABLED") && (
-                          <button
-                            type="button"
-                            onClick={() => void handleAction(org.id, "approve")}
-                            className="px-3 py-1.5 rounded-lg bg-secondary text-on-secondary hover:bg-on-secondary-container text-label-md font-semibold cursor-pointer transition-colors"
-                          >
-                            Approve
-                          </button>
-                        )}
-                        {org.status === "PENDING_APPROVAL" && (
-                          <button
-                            type="button"
-                            onClick={() => void handleAction(org.id, "reject")}
-                            className="px-3 py-1.5 rounded-lg border border-error/40 text-error hover:bg-error-container/40 text-label-md font-semibold cursor-pointer transition-colors"
-                          >
-                            Reject
-                          </button>
-                        )}
-                        {org.status !== "DISABLED" && (
-                          <button
-                            type="button"
-                            onClick={() => void handleAction(org.id, "disable")}
-                            className="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low text-label-md font-semibold cursor-pointer transition-colors"
-                          >
-                            Disable
-                          </button>
-                        )}
-                      </div>
-                    </td>
+                    )}
+                    <span className="text-body-sm text-on-surface-variant block mt-0.5">
+                      {org.profile?.city}, {org.profile?.state} ·{" "}
+                      {org.profile?.contact_phone ?? "—"}
+                    </span>
+                  </div>
+                  <StatusBadge status={org.status} />
+                </div>
+                <input
+                  placeholder="Reason (required for reject/disable)"
+                  value={reasonByOrg[org.id] ?? ""}
+                  onChange={(e) =>
+                    setReasonByOrg((prev) => ({
+                      ...prev,
+                      [org.id]: e.target.value,
+                    }))
+                  }
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm focus:border-secondary focus:outline-none"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {(org.status === "PENDING_APPROVAL" ||
+                    org.status === "DISABLED") && (
+                    <button
+                      type="button"
+                      onClick={() => void handleAction(org.id, "approve")}
+                      className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-secondary text-on-secondary hover:bg-on-secondary-container text-label-md font-semibold cursor-pointer transition-colors"
+                    >
+                      Approve
+                    </button>
+                  )}
+                  {org.status === "PENDING_APPROVAL" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleAction(org.id, "reject")}
+                      className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg border border-error/40 text-error hover:bg-error-container/40 text-label-md font-semibold cursor-pointer transition-colors"
+                    >
+                      Reject
+                    </button>
+                  )}
+                  {org.status !== "DISABLED" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleAction(org.id, "disable")}
+                      className="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low text-label-md font-semibold cursor-pointer transition-colors"
+                    >
+                      Disable
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            renderDesktopTable={() => (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Company Name
+                    </th>
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Location &amp; Contact
+                    </th>
+                    <th className="px-4 py-3 text-label-md font-semibold text-on-surface-variant">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-right text-label-md font-semibold text-on-surface-variant">
+                      Governance Actions
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/30">
+                  {filteredOrgs.map((org) => (
+                    <tr
+                      key={org.id}
+                      className="hover:bg-surface-container-low/40 align-top"
+                    >
+                      <td className="px-4 py-4">
+                        <strong className="text-title-md font-semibold text-on-surface block">
+                          {org.name}
+                        </strong>
+                        <span className="text-body-sm text-on-surface-variant block">
+                          {org.profile?.legal_name ?? "—"}
+                        </span>
+                        {org.profile?.registration_number && (
+                          <span className="font-mono text-mono-md text-on-surface-variant block mt-0.5">
+                            {org.profile.registration_number}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 text-body-md">
+                        <div>
+                          {org.profile?.city}, {org.profile?.state} -{" "}
+                          {org.profile?.pincode}
+                        </div>
+                        <div className="font-mono text-mono-md text-on-surface-variant">
+                          {org.profile?.contact_phone ?? "—"}
+                        </div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <StatusBadge status={org.status} />
+                      </td>
+                      <td className="px-4 py-4 text-right">
+                        <div className="flex flex-wrap justify-end items-center gap-2">
+                          <input
+                            placeholder="Reason (required for reject/disable)"
+                            value={reasonByOrg[org.id] ?? ""}
+                            onChange={(e) =>
+                              setReasonByOrg((prev) => ({
+                                ...prev,
+                                [org.id]: e.target.value,
+                              }))
+                            }
+                            className="px-2.5 py-1.5 rounded-lg border border-outline-variant text-body-sm w-56 focus:border-secondary focus:outline-none"
+                          />
+                          {(org.status === "PENDING_APPROVAL" ||
+                            org.status === "DISABLED") && (
+                            <button
+                              type="button"
+                              onClick={() => void handleAction(org.id, "approve")}
+                              className="px-3 py-1.5 rounded-lg bg-secondary text-on-secondary hover:bg-on-secondary-container text-label-md font-semibold cursor-pointer transition-colors"
+                            >
+                              Approve
+                            </button>
+                          )}
+                          {org.status === "PENDING_APPROVAL" && (
+                            <button
+                              type="button"
+                              onClick={() => void handleAction(org.id, "reject")}
+                              className="px-3 py-1.5 rounded-lg border border-error/40 text-error hover:bg-error-container/40 text-label-md font-semibold cursor-pointer transition-colors"
+                            >
+                              Reject
+                            </button>
+                          )}
+                          {org.status !== "DISABLED" && (
+                            <button
+                              type="button"
+                              onClick={() => void handleAction(org.id, "disable")}
+                              className="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low text-label-md font-semibold cursor-pointer transition-colors"
+                            >
+                              Disable
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          />
         </section>
       )}
     </OnboardingLayout>

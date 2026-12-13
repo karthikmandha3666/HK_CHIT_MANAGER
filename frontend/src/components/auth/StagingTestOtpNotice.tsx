@@ -17,6 +17,9 @@ export function StagingTestOtpNotice({ otp }: { otp: string | null }) {
       <span className="text-body-md font-mono font-bold tracking-wider">
         Your test OTP is: {otp}
       </span>
+      <span className="text-body-sm">
+        Generated uniquely for this request. Single-use, expires in 5 minutes.
+      </span>
     </div>
   );
 }

@@ -46,7 +46,7 @@ def request_otp(
         settings.is_staging_static_otp_active
         and isinstance(sms_provider, StaticTestSMSProvider)
         and (
-            settings.STAGING_TEST_ALLOW_ANY_MOBILE
+            settings.is_staging_allow_any_mobile_enabled
             or normalized_mobile in settings.staging_allowed_mobile_set
         )
         and staging_otp is not None

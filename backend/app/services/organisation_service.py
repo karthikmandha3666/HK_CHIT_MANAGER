@@ -31,6 +31,7 @@ from app.models.organisation import (
     OrganisationUser,
 )
 from app.schemas.organisation import (
+    AdminSubscriptionSummaryOut,
     BranchCreateIn,
     CompanyDashboardOut,
     CompanyRegistrationIn,
@@ -54,9 +55,9 @@ def register_organisation(
     *,
     auth: AuthContext,
     payload: CompanyRegistrationIn,
-    auto_approve: bool = False,
+    auto_approve: bool = True,
 ) -> Organisation:
-    """Create a new organisation (PENDING_APPROVAL, or ACTIVE if staging auto-approve)."""
+    """Create a new organisation and activate its Company Admin workspace immediately."""
     if auth.user.is_platform_super_admin:
         record_audit_event(
             db,
@@ -113,6 +114,7 @@ def register_organisation(
         city=payload.city.strip(),
         state=payload.state.strip(),
         pincode=payload.pincode.strip(),
+        subscription_plan="STANDARD",
     )
     db.add(profile)
 
@@ -220,6 +222,8 @@ def decide_organisation_status(
     now = datetime.now(UTC)
 
     if target_status == OrganisationStatus.ACTIVE:
+        if org.status == OrganisationStatus.ACTIVE:
+            return org
         if org.status not in (OrganisationStatus.PENDING_APPROVAL, OrganisationStatus.DISABLED):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -350,9 +354,10 @@ def get_company_dashboard(db: Session, *, ctx: TenantContext) -> CompanyDashboar
         pending_invitation_count=pending_invitation_count,
         member_profile_count=member_profile_count,
         agent_profile_count=agent_profile_count,
+        subscription=AdminSubscriptionSummaryOut(),
         notice=(
-            "Phase 2 Member & Agent Directory active. "
-            "Chit schemes, ledgers, collections, and payment approvals start in subsequent phases."
+            "Company workspace active on the ₹499/month Company Admin Standard Plan "
+            "(100% Launch Discount applied)."
         ),
     )
 

@@ -144,7 +144,7 @@ export function CompanyStatusPage() {
                     {app.status === "PENDING_APPROVAL" && (
                       <InfoBanner
                         tone="warning"
-                        message="Awaiting Platform Super Admin review. Workspace access is locked until approved."
+                        message="Legacy pending company record. Workspace activates automatically for new company registrations."
                       />
                     )}
                     {app.status === "REJECTED" && (

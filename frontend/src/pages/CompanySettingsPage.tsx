@@ -204,11 +204,32 @@ export function CompanySettingsPage() {
           <div className="lg:col-span-5 flex flex-col gap-6">
             <section className="bg-surface-container-lowest rounded-md border border-outline-variant/50 p-6 shadow-sm flex flex-col gap-3">
               <h2 className="font-headline text-headline-md text-on-surface border-b border-outline-variant/40 pb-3">
-                SaaS Subscription &amp; Pilot Plan
+                Company Admin Subscription Plan
               </h2>
               <div className="flex justify-between text-body-md">
-                <span className="text-on-surface-variant">Active Tier</span>
+                <span className="text-on-surface-variant">Active Plan Tier</span>
                 <strong className="text-secondary">{branding.subscription_plan}</strong>
+              </div>
+              <div className="flex justify-between text-body-md">
+                <span className="text-on-surface-variant">Monthly Fee (Admin Only)</span>
+                <strong className="tabular-nums">
+                  <span className="line-through text-on-surface-variant font-normal mr-1.5">
+                    ₹{branding.subscription?.monthly_price_inr ?? "499.00"}
+                  </span>
+                  <span className="text-secondary">
+                    ₹{branding.subscription?.payable_today_inr ?? "0.00"}
+                  </span>
+                </strong>
+              </div>
+              <div className="flex justify-between text-body-md">
+                <span className="text-on-surface-variant">Launch Discount</span>
+                <strong className="text-secondary tabular-nums">
+                  {branding.subscription?.discount_percent ?? 100}% OFF
+                </strong>
+              </div>
+              <div className="flex justify-between text-body-md">
+                <span className="text-on-surface-variant">Members &amp; Agents Fee</span>
+                <strong className="tabular-nums">₹0.00 (Free)</strong>
               </div>
               <div className="flex justify-between text-body-md">
                 <span className="text-on-surface-variant">Pilot Member Limit</span>

@@ -62,6 +62,21 @@ export interface OtpRequestOut {
   staging_test_otp?: string | null;
 }
 
+export interface AdminSubscriptionSummaryOut {
+  plan_code: string;
+  plan_name: string;
+  applicable_role: string;
+  billing_cycle: string;
+  monthly_price_inr: string;
+  discount_percent: number;
+  discount_amount_inr: string;
+  payable_today_inr: string;
+  currency: string;
+  member_and_agent_fee_inr: string;
+  payment_gateway_required: boolean;
+  discount_label: string;
+}
+
 export interface CompanyProfileOut {
   id: string;
   organisation_id: string;
@@ -89,6 +104,7 @@ export interface OrganisationApplicationOut {
   approved_at: string | null;
   created_at: string;
   profile: CompanyProfileOut | null;
+  subscription?: AdminSubscriptionSummaryOut;
 }
 
 export interface BranchOut {
@@ -134,6 +150,7 @@ export interface CompanyDashboardOut {
   pending_invitation_count: number;
   member_profile_count: number;
   agent_profile_count: number;
+  subscription?: AdminSubscriptionSummaryOut;
   notice: string;
 }
 
@@ -1185,4 +1202,5 @@ export interface CompanyBrandingOut {
   pilot_max_members: number;
   pilot_max_schemes: number;
   data_export_enabled: boolean;
+  subscription?: AdminSubscriptionSummaryOut;
 }

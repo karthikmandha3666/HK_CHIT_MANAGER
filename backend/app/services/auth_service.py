@@ -57,7 +57,7 @@ def request_login_otp(
                 },
             )
         if (
-            not settings.STAGING_TEST_ALLOW_ANY_MOBILE
+            not settings.is_staging_allow_any_mobile_enabled
             and mobile not in settings.staging_allowed_mobile_set
         ):
             record_audit_event(
@@ -144,7 +144,7 @@ def request_login_otp(
     challenge_id = uuid.uuid4()
     staging_otp_code: str | None = None
     if isinstance(sms_provider, StaticTestSMSProvider) and settings.is_staging_static_otp_active:
-        if settings.STAGING_TEST_RANDOM_OTP:
+        if settings.is_staging_random_otp_enabled:
             otp_code = generate_otp_code()
         else:
             otp_code = settings.STAGING_TEST_OTP or generate_otp_code()

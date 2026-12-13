@@ -5,6 +5,7 @@ import {
   ErrorBanner,
   InfoBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconCheckShield, IconReceipt, IconSearch } from "../components/common/Icons";
@@ -377,8 +378,44 @@ export function CompanyReceiptsPage() {
             description="Official numbered receipts appear here automatically once a Company Admin approves submitted payments."
           />
         ) : (
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+          <ResponsiveListView
+            items={receiptsData?.items ?? []}
+            renderMobileCard={(rcpt) => (
+              <div key={rcpt.id} className="p-4 flex flex-col gap-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-mono-md font-semibold text-primary block">
+                      {rcpt.receipt_number}
+                    </span>
+                    <span className="font-semibold text-on-surface block truncate">
+                      {rcpt.member_name} ({rcpt.member_code})
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant block">
+                      {rcpt.payment_mode} • {formatDateShort(rcpt.transaction_date)}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-headline text-title-md font-semibold text-on-surface tabular-nums block">
+                      {formatInr(rcpt.amount_inr)}
+                    </span>
+                    <div className="mt-1">
+                      <StatusBadge status={rcpt.status} />
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleDownloadPdf(rcpt.pdf_download_path, rcpt.receipt_number)
+                  }
+                  className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-primary text-label-md font-semibold hover:bg-surface-container-low cursor-pointer"
+                >
+                  <IconReceipt className="w-4 h-4" />
+                  Download PDF
+                </button>
+              </div>
+            )}
+            renderDesktopTable={() => (
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -451,8 +488,8 @@ export function CompanyReceiptsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
+            )}
+          />
         )
       ) : (ledgerData?.items.length ?? 0) === 0 ? (
         <EmptyState
@@ -460,8 +497,47 @@ export function CompanyReceiptsPage() {
           description="Only Company Admin verified payments appear in the immutable financial ledger."
         />
       ) : (
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+        <ResponsiveListView
+          items={ledgerData?.items ?? []}
+          renderMobileCard={(ap) => (
+            <div key={ap.id} className="p-4 flex flex-col gap-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-mono text-mono-md font-semibold text-primary block">
+                    {ap.receipt?.receipt_number ?? ap.submission_reference}
+                  </span>
+                  <span className="font-semibold text-on-surface block truncate">
+                    {ap.member_name} ({ap.member_code})
+                  </span>
+                  <span className="text-body-sm text-on-surface-variant block">
+                    {ap.payment_mode} • {formatDateShort(ap.transaction_date)}
+                  </span>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="font-headline text-title-md font-semibold text-on-surface tabular-nums block">
+                    {formatInr(ap.amount_inr)}
+                  </span>
+                  <div className="mt-1">
+                    <StatusBadge status={ap.is_reversed ? "REVERSED" : "APPROVED"} />
+                  </div>
+                </div>
+              </div>
+              {ap.is_reversed ? (
+                <span className="text-body-sm text-error">
+                  {ap.reversal?.reversal_reference} • {ap.reversal?.reason}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setReverseTarget(ap)}
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-error/50 text-error text-label-md font-semibold hover:bg-error-container/40 cursor-pointer"
+                >
+                  Reverse Entry
+                </button>
+              )}
+            </div>
+          )}
+          renderDesktopTable={() => (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -546,8 +622,8 @@ export function CompanyReceiptsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
+          )}
+        />
       )}
     </CompanyWorkspaceShell>
   );

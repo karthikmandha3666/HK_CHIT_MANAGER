@@ -29,10 +29,6 @@ export function OtpVerifyPage() {
     setLoading(true);
     try {
       const session = await verifyOtp(mobile, otpCode, fullName);
-      if (session.user.is_platform_super_admin) {
-        navigate("/admin/organisations");
-        return;
-      }
       const activeCompanies = session.memberships.filter(
         (m) =>
           m.membership_status === "ACTIVE" && m.organisation_status === "ACTIVE",
@@ -44,12 +40,10 @@ export function OtpVerifyPage() {
         } else if (role === "COLLECTION_AGENT") {
           navigate("/agent/members");
         } else {
-          navigate("/member/profile");
+          navigate("/member/dashboard");
         }
-      } else if (session.memberships.length > 0) {
-        navigate("/select-company");
       } else {
-        navigate("/company-status");
+        navigate("/select-company");
       }
     } catch (err) {
       if (err instanceof ApiError) {

@@ -203,7 +203,10 @@ def test_company_branding_rls_isolation_export_and_dr_scripts(
         },
     )
     assert upd.status_code == 200, upd.text
-    assert upd.json()["subscription_plan"] == "PILOT_FREE"
+    assert upd.json()["subscription_plan"] == "STANDARD"
+    assert upd.json()["subscription"]["monthly_price_inr"] == "499.00"
+    assert upd.json()["subscription"]["discount_percent"] == 100
+    assert upd.json()["subscription"]["payable_today_inr"] == "0.00"
     assert upd.json()["brand_display_name"] == "Alpha Gold Chits"
 
     sqli_search = client.get(

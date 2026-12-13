@@ -126,16 +126,16 @@ export function AgentMembersPage() {
                 </div>
                 <StatusBadge status={m.status} />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <Link
                   to={`/agent/members/${m.id}`}
-                  className="inline-flex items-center justify-center py-2 px-3 rounded-lg border border-outline-variant text-primary hover:bg-surface-container-low text-label-md font-semibold"
+                  className="inline-flex items-center justify-center min-h-[44px] py-2.5 px-3 rounded-lg border border-outline-variant text-primary hover:bg-surface-container-low text-label-md font-semibold"
                 >
                   View Details
                 </Link>
                 <Link
                   to={`/agent/collect?memberId=${m.id}`}
-                  className="inline-flex items-center justify-center py-2 px-3 rounded-lg bg-secondary text-on-secondary hover:bg-on-secondary-container text-label-md font-semibold"
+                  className="inline-flex items-center justify-center min-h-[44px] py-2.5 px-3 rounded-lg bg-secondary text-on-secondary hover:bg-on-secondary-container text-label-md font-semibold"
                 >
                   Record Cash
                 </Link>

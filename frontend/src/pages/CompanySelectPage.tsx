@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   EmptyState,
@@ -8,10 +8,12 @@ import {
 } from "../components/common/AppUI";
 import { IconAddBusiness } from "../components/common/Icons";
 import { useAuth } from "../contexts/AuthContext";
-import { ApiError } from "../lib/apiClient";
+import { ApiError, apiRequest } from "../lib/apiClient";
+import type { InvitationOut } from "../types/api";
 
 export function CompanySelectPage() {
   const {
+    token,
     memberships,
     activeOrganisationId,
     switchOrganisation,
@@ -20,22 +22,37 @@ export function CompanySelectPage() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [invitations, setInvitations] = useState<InvitationOut[]>([]);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
 
-  async function handleSelect(
-    organisationId: string,
-    role: string,
-  ) {
+  const loadInvitations = useCallback(async () => {
+    if (!token) return;
+    try {
+      const pending = await apiRequest<InvitationOut[]>("/invitations/pending", {
+        token,
+      });
+      setInvitations(pending);
+    } catch {
+      // Ignore transient invitation fetch errors so existing workspaces still render
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadInvitations();
+  }, [loadInvitations]);
+
+  function routeForRole(role: string): string {
+    if (role === "COMPANY_ADMIN") return "/company/dashboard";
+    if (role === "COLLECTION_AGENT") return "/agent/members";
+    return "/member/dashboard";
+  }
+
+  async function handleSelect(organisationId: string, role: string) {
     setError(null);
     setSwitchingId(organisationId);
     try {
       await switchOrganisation(organisationId);
-      if (role === "COMPANY_ADMIN") {
-        navigate("/company/dashboard");
-      } else if (role === "COLLECTION_AGENT") {
-        navigate("/agent/members");
-      } else {
-        navigate("/member/profile");
-      }
+      navigate(routeForRole(role));
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Failed to switch company.",
@@ -45,19 +62,43 @@ export function CompanySelectPage() {
     }
   }
 
+  async function handleAcceptInvitation(inv: InvitationOut) {
+    if (!token) return;
+    setError(null);
+    setAcceptingId(inv.id);
+    try {
+      await apiRequest(`/invitations/${inv.id}/accept`, {
+        method: "POST",
+        token,
+      });
+      await refreshSession();
+      await switchOrganisation(inv.organisation_id);
+      navigate(routeForRole(inv.role));
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Unable to accept invitation.",
+      );
+    } finally {
+      setAcceptingId(null);
+    }
+  }
+
   return (
     <OnboardingLayout
       title="Select Company Workspace"
-      subtitle="Choose an active chit fund company where you hold an active membership."
-      headerSubtitle="Multi-Company Switcher"
+      subtitle="Open an existing company workspace, accept a team/member invitation, or register a new company as Company Admin."
+      headerSubtitle="Workspace & Onboarding"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void refreshSession()}
+            onClick={() => {
+              void refreshSession();
+              void loadInvitations();
+            }}
             className="px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-primary text-label-md font-semibold hover:bg-surface-container-low cursor-pointer transition-colors"
           >
-            Refresh Memberships
+            Refresh Workspaces
           </button>
           <Link
             to="/register-company"
@@ -71,16 +112,79 @@ export function CompanySelectPage() {
     >
       {error && <ErrorBanner message={error} />}
 
+      {invitations.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-on-surface">
+            Pending Team &amp; Member Invitations (Free Access)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {invitations.map((inv) => (
+              <div
+                key={inv.id}
+                className="bg-surface-container-lowest rounded-xl border border-secondary/40 p-5 shadow-sm flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <strong className="text-title-md text-on-surface block">
+                      Invited Role: {inv.role}
+                    </strong>
+                    <span className="text-body-sm text-on-surface-variant">
+                      Members and Collection Agents join free — no subscription charge.
+                    </span>
+                  </div>
+                  <StatusBadge status={inv.status} />
+                </div>
+                <button
+                  type="button"
+                  disabled={acceptingId === inv.id}
+                  onClick={() => void handleAcceptInvitation(inv)}
+                  className="w-full py-2.5 px-4 rounded-lg bg-secondary text-on-secondary hover:bg-on-secondary-container disabled:opacity-60 text-label-lg font-semibold cursor-pointer transition-colors"
+                >
+                  {acceptingId === inv.id
+                    ? "Joining Workspace..."
+                    : "Accept & Join Workspace"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="bg-surface-container-lowest rounded-xl border border-secondary/35 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="font-headline text-headline-sm text-on-surface">
+              Launch Your Chit Fund Company (Company Admin Only)
+            </strong>
+            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-md font-semibold">
+              100% Launch Discount
+            </span>
+          </div>
+          <p className="text-body-md text-on-surface-variant">
+            Company Admin Standard Plan:{" "}
+            <span className="line-through text-on-surface-variant/70">₹499/month</span>{" "}
+            <strong className="text-secondary">₹0/month today</strong> (instant activation, no approval wait). Members &amp; Agents are never charged.
+          </p>
+        </div>
+        <Link
+          to="/register-company"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-label-lg font-semibold shrink-0 transition-colors"
+        >
+          <IconAddBusiness className="w-5 h-5" />
+          Create Company (₹0 Today)
+        </Link>
+      </section>
+
       {memberships.length === 0 ? (
         <EmptyState
-          title="No Company Memberships"
-          description="Register a new chit fund company or accept an invitation."
+          title="No Active Company Workspaces Yet"
+          description="If you are a Member or Agent, ask your Company Admin to invite your mobile number above. If you manage a chit fund company, register as Company Admin."
           action={
             <Link
-              to="/company-status"
+              to="/register-company"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary text-label-lg font-semibold"
             >
-              Check Status / Invitations
+              Register as Company Admin
             </Link>
           }
         />
@@ -132,10 +236,10 @@ export function CompanySelectPage() {
                         : switchingId === m.organisation_id
                           ? "Switching..."
                           : m.role === "COMPANY_ADMIN"
-                            ? "Enter Workspace"
+                            ? "Enter Admin Workspace"
                             : m.role === "COLLECTION_AGENT"
                               ? "Open Agent Portal"
-                              : "View My Profile"}
+                              : "Open Member Dashboard"}
                     </button>
                   )}
                 </div>

@@ -5,6 +5,7 @@ import {
   ErrorBanner,
   InfoBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { useAuth } from "../contexts/AuthContext";
@@ -608,8 +609,71 @@ export function CompanyReconciliationPage() {
             description="Collection agents submit physical cash handover batches from their portal."
           />
         ) : (
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+          <ResponsiveListView
+            items={handovers?.items ?? []}
+            renderMobileCard={(h) => (
+              <div key={h.id} className="p-4 flex flex-col gap-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-mono-md font-semibold text-secondary block">
+                      {h.handover_reference}
+                    </span>
+                    <span className="font-semibold text-on-surface block truncate">
+                      {h.agent_name} ({h.agent_code})
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant block">
+                      {h.items.length} slips · {formatDateShort(h.handover_date)} ·{" "}
+                      {h.handover_mode}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <strong className="font-headline text-title-md text-on-surface tabular-nums block">
+                      {formatInr(h.expected_total_inr)}
+                    </strong>
+                    <div className="mt-1">
+                      <StatusBadge status={h.status} />
+                    </div>
+                  </div>
+                </div>
+                {h.verified_total_inr && (
+                  <span className="text-body-sm text-on-surface-variant">
+                    Verified Total: {formatInr(h.verified_total_inr)}
+                  </span>
+                )}
+                {h.status === "SUBMITTED" ? (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerifyTarget(h);
+                        setVerifyAction("REJECT");
+                        setVerifiedCashInr("");
+                      }}
+                      className="min-h-[44px] px-3 py-2 rounded-lg border border-error/50 text-error text-label-md font-semibold cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerifyTarget(h);
+                        setVerifyAction("VERIFY");
+                        setVerifiedCashInr(h.expected_total_inr);
+                        setDiscrepancyReason("");
+                      }}
+                      className="min-h-[44px] px-3 py-2 rounded-lg bg-secondary text-on-secondary text-label-md font-semibold cursor-pointer"
+                    >
+                      Verify Cash
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-body-sm text-on-surface-variant">
+                    {h.verification_remarks ?? h.status}
+                  </span>
+                )}
+              </div>
+            )}
+            renderDesktopTable={() => (
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -705,8 +769,8 @@ export function CompanyReconciliationPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
+            )}
+          />
         )
       ) : tab === "DISCREPANCIES" ? (
         (discrepancies?.items.length ?? 0) === 0 ? (
@@ -778,8 +842,60 @@ export function CompanyReconciliationPage() {
           description="Approved payments appear here for separate bank statement settlement matching."
         />
       ) : (
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+        <ResponsiveListView
+          items={tracking?.items ?? []}
+          renderMobileCard={(row) => (
+            <div key={row.approved_payment_id} className="p-4 flex flex-col gap-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-mono text-mono-md font-semibold text-primary block">
+                    {row.receipt_number ?? row.submission_reference}
+                  </span>
+                  <span className="font-semibold text-on-surface block truncate">
+                    {row.member_name} ({row.member_code})
+                  </span>
+                  <span className="text-body-sm text-on-surface-variant block">
+                    {row.payment_mode} · {formatDateShort(row.transaction_date)}
+                    {row.branch_name ? ` · ${row.branch_name}` : ""}
+                  </span>
+                </div>
+                <div className="text-right shrink-0">
+                  <strong className="font-headline text-title-md text-on-surface tabular-nums block">
+                    {formatInr(row.amount_inr)}
+                  </strong>
+                  <div className="mt-1">
+                    <StatusBadge status={row.settlement_tracking_status} />
+                  </div>
+                </div>
+              </div>
+              {row.bank_reconciliation && (
+                <span className="font-mono text-body-sm text-on-surface-variant">
+                  Bank Ref: {row.bank_reconciliation.bank_statement_ref}
+                </span>
+              )}
+              {!row.is_reversed && !row.bank_reconciliation ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBankTarget(row);
+                    setBankSettledAmt(row.amount_inr);
+                    setBankStmtRef("");
+                    setBankStatus("SETTLED");
+                  }}
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-primary text-on-primary text-label-md font-semibold cursor-pointer"
+                >
+                  Match Bank Statement
+                </button>
+              ) : (
+                <span className="font-mono text-body-sm text-on-surface-variant">
+                  {row.bank_reconciliation?.reconciliation_reference ??
+                    row.handover_reference ??
+                    "—"}
+                </span>
+              )}
+            </div>
+          )}
+          renderDesktopTable={() => (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -860,8 +976,8 @@ export function CompanyReconciliationPage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
+          )}
+        />
       )}
     </CompanyWorkspaceShell>
   );

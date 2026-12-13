@@ -5,6 +5,7 @@ import {
   ErrorBanner,
   InfoBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { useAuth } from "../contexts/AuthContext";
@@ -652,67 +653,103 @@ export function CompanyAuctionsPage() {
                   />
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
-                        <th className="px-4 py-3 text-label-md text-on-surface-variant">
-                          Scheme / Cycle
-                        </th>
-                        <th className="px-4 py-3 text-label-md text-on-surface-variant">
-                          Winner
-                        </th>
-                        <th className="px-4 py-3 text-label-md text-on-surface-variant">
-                          Net Payout
-                        </th>
-                        <th className="px-4 py-3 text-label-md text-on-surface-variant">
-                          Status
-                        </th>
-                        <th className="px-4 py-3 text-label-md text-on-surface-variant">
-                          Action
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant/30">
-                      {payouts.items.map((p) => (
-                        <tr key={p.id}>
-                          <td className="px-4 py-3">
-                            <span className="text-title-md text-on-surface block">
-                              {p.scheme_code} · #{p.instalment_number}
-                            </span>
-                            <span className="text-body-sm text-on-surface-variant font-mono">
-                              {p.payout_reference}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="text-body-md text-on-surface block">
-                              {p.winning_member_name}
-                            </span>
-                            <span className="text-body-sm text-on-surface-variant">
-                              Ticket #{p.winning_ticket_number} ·{" "}
-                              {p.surety_verified ? "Surety Verified" : "Surety Pending"}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-title-md tabular-nums">
+                <ResponsiveListView
+                  items={payouts.items}
+                  renderMobileCard={(p) => (
+                    <div key={p.id} className="p-4 flex flex-col gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-title-md font-semibold text-on-surface block">
+                            {p.scheme_code} · #{p.instalment_number}
+                          </span>
+                          <span className="text-body-sm text-on-surface-variant block truncate">
+                            {p.winning_member_name} • Ticket #{p.winning_ticket_number}
+                          </span>
+                          <span className="font-mono text-body-sm text-on-surface-variant block">
+                            {p.payout_reference} ·{" "}
+                            {p.surety_verified ? "Surety Verified" : "Surety Pending"}
+                          </span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-headline text-title-md font-semibold text-on-surface tabular-nums block">
                             {formatInr(p.net_payout_inr)}
-                          </td>
-                          <td className="px-4 py-3">
+                          </span>
+                          <div className="mt-1">
                             <StatusBadge status={p.status} />
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedPayout(p)}
-                              className="px-3 py-1.5 rounded border border-outline-variant text-label-md text-primary hover:bg-surface-container-low cursor-pointer"
-                            >
-                              Manage
-                            </button>
-                          </td>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPayout(p)}
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-outline-variant text-label-md font-semibold text-primary hover:bg-surface-container-low cursor-pointer"
+                      >
+                        Manage
+                      </button>
+                    </div>
+                  )}
+                  renderDesktopTable={() => (
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
+                          <th className="px-4 py-3 text-label-md text-on-surface-variant">
+                            Scheme / Cycle
+                          </th>
+                          <th className="px-4 py-3 text-label-md text-on-surface-variant">
+                            Winner
+                          </th>
+                          <th className="px-4 py-3 text-label-md text-on-surface-variant">
+                            Net Payout
+                          </th>
+                          <th className="px-4 py-3 text-label-md text-on-surface-variant">
+                            Status
+                          </th>
+                          <th className="px-4 py-3 text-label-md text-on-surface-variant">
+                            Action
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/30">
+                        {payouts.items.map((p) => (
+                          <tr key={p.id}>
+                            <td className="px-4 py-3">
+                              <span className="text-title-md text-on-surface block">
+                                {p.scheme_code} · #{p.instalment_number}
+                              </span>
+                              <span className="text-body-sm text-on-surface-variant font-mono">
+                                {p.payout_reference}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="text-body-md text-on-surface block">
+                                {p.winning_member_name}
+                              </span>
+                              <span className="text-body-sm text-on-surface-variant">
+                                Ticket #{p.winning_ticket_number} ·{" "}
+                                {p.surety_verified ? "Surety Verified" : "Surety Pending"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-title-md tabular-nums">
+                              {formatInr(p.net_payout_inr)}
+                            </td>
+                            <td className="px-4 py-3">
+                              <StatusBadge status={p.status} />
+                            </td>
+                            <td className="px-4 py-3">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPayout(p)}
+                                className="px-3 py-1.5 rounded border border-outline-variant text-label-md text-primary hover:bg-surface-container-low cursor-pointer"
+                              >
+                                Manage
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                />
               )}
 
               {selectedPayout && (
@@ -875,47 +912,87 @@ export function CompanyAuctionsPage() {
                 No auctions recorded yet.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Ref</th>
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Scheme / Cycle</th>
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Mode</th>
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Winner</th>
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Bid Discount</th>
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Dividend/Ticket</th>
-                      <th className="px-4 py-3 text-label-md text-on-surface-variant">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant/30">
-                    {auctions.items.map((a) => (
-                      <tr
-                        key={a.id}
-                        className={selectedAuction?.id === a.id ? "bg-surface-container-low/50" : ""}
-                      >
-                        <td className="px-4 py-3 font-mono text-body-sm">{a.auction_reference}</td>
-                        <td className="px-4 py-3">
+              <ResponsiveListView
+                items={auctions.items}
+                renderMobileCard={(a) => (
+                  <div
+                    key={a.id}
+                    className={`p-4 flex flex-col gap-2 ${
+                      selectedAuction?.id === a.id ? "bg-surface-container-low/50" : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-body-sm font-semibold text-secondary block">
+                          {a.auction_reference} · {a.auction_mode}
+                        </span>
+                        <span className="text-title-md font-semibold text-on-surface block">
                           {a.scheme_code} · Cycle #{a.instalment_number}
-                        </td>
-                        <td className="px-4 py-3 text-body-sm">{a.auction_mode}</td>
-                        <td className="px-4 py-3">
+                        </span>
+                        <span className="text-body-sm text-on-surface-variant block truncate">
                           Ticket #{a.winning_ticket_number} · {a.winning_member_name}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
+                        </span>
+                      </div>
+                      <StatusBadge status={a.status} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-surface-container-low/60 text-body-sm">
+                      <div>
+                        <span className="text-on-surface-variant block">Bid Discount</span>
+                        <span className="font-semibold tabular-nums">
                           {formatInr(a.bid_discount_inr)} ({a.bid_discount_percent}%)
-                        </td>
-                        <td className="px-4 py-3 tabular-nums font-semibold text-secondary">
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-on-surface-variant block">Dividend/Ticket</span>
+                        <span className="font-semibold text-secondary tabular-nums">
                           {formatInr(a.per_ticket_dividend_inr)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={a.status} />
-                        </td>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                renderDesktopTable={() => (
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-surface-container-low/60 border-b border-outline-variant/50">
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Ref</th>
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Scheme / Cycle</th>
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Mode</th>
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Winner</th>
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Bid Discount</th>
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Dividend/Ticket</th>
+                        <th className="px-4 py-3 text-label-md text-on-surface-variant">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant/30">
+                      {auctions.items.map((a) => (
+                        <tr
+                          key={a.id}
+                          className={selectedAuction?.id === a.id ? "bg-surface-container-low/50" : ""}
+                        >
+                          <td className="px-4 py-3 font-mono text-body-sm">{a.auction_reference}</td>
+                          <td className="px-4 py-3">
+                            {a.scheme_code} · Cycle #{a.instalment_number}
+                          </td>
+                          <td className="px-4 py-3 text-body-sm">{a.auction_mode}</td>
+                          <td className="px-4 py-3">
+                            Ticket #{a.winning_ticket_number} · {a.winning_member_name}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums">
+                            {formatInr(a.bid_discount_inr)} ({a.bid_discount_percent}%)
+                          </td>
+                          <td className="px-4 py-3 tabular-nums font-semibold text-secondary">
+                            {formatInr(a.per_ticket_dividend_inr)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <StatusBadge status={a.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              />
             )}
           </section>
         </div>

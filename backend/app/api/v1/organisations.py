@@ -5,11 +5,11 @@ import uuid
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings, get_settings
 from app.core.tenancy import AuthContext, get_current_auth
 from app.db.session import get_db
 from app.schemas.auth import MembershipSummaryOut
 from app.schemas.organisation import (
+    AdminSubscriptionSummaryOut,
     CompanyRegistrationIn,
     InvitationOut,
     OrganisationApplicationOut,
@@ -25,6 +25,14 @@ from app.services.organisation_service import (
 router = APIRouter(tags=["onboarding"])
 
 
+@router.get("/organisations/subscription-plan", response_model=AdminSubscriptionSummaryOut)
+def get_admin_subscription_plan(
+    _: AuthContext = Depends(get_current_auth),
+) -> AdminSubscriptionSummaryOut:
+    """Return the Company Admin subscription pricing and 100% launch discount terms."""
+    return AdminSubscriptionSummaryOut()
+
+
 @router.post(
     "/organisations/register",
     response_model=OrganisationApplicationOut,
@@ -34,11 +42,9 @@ def register_company(
     payload: CompanyRegistrationIn,
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
-    settings: Settings = Depends(get_settings),
 ) -> OrganisationApplicationOut:
-    """Register a new chit fund company (PENDING_APPROVAL unless staging auto-approve)."""
-    auto_approve = settings.APP_ENV == "staging" and settings.AUTO_APPROVE_ORGS_IN_STAGING
-    org = register_organisation(db, auth=auth, payload=payload, auto_approve=auto_approve)
+    """Register a new chit fund company and activate the Company Admin workspace immediately."""
+    org = register_organisation(db, auth=auth, payload=payload, auto_approve=True)
     return OrganisationApplicationOut.model_validate(org)
 
 

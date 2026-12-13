@@ -25,6 +25,110 @@ import {
   IconUnfold,
 } from "./Icons";
 
+export function useIsCompactViewport(maxWidthPx = 639): boolean {
+  const [isCompact, setIsCompact] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return false;
+    }
+    return window.matchMedia(`(max-width: ${maxWidthPx}px)`).matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mq = window.matchMedia(`(max-width: ${maxWidthPx}px)`);
+    const update = () => setIsCompact(mq.matches);
+    update();
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", update);
+      return () => mq.removeEventListener("change", update);
+    }
+    mq.addListener(update);
+    return () => mq.removeListener(update);
+  }, [maxWidthPx]);
+
+  return isCompact;
+}
+
+export function ResponsiveListView<T>({
+  items,
+  renderMobileCard,
+  renderDesktopTable,
+  breakpointPx = 639,
+  footer,
+}: {
+  items: readonly T[];
+  renderMobileCard: (item: T, index: number) => React.ReactNode;
+  renderDesktopTable: () => React.ReactNode;
+  breakpointPx?: number;
+  footer?: React.ReactNode;
+}) {
+  const isCompact = useIsCompactViewport(breakpointPx);
+
+  return (
+    <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
+      {isCompact ? (
+        <div className="divide-y divide-outline-variant/40">
+          {items.map((item, index) => renderMobileCard(item, index))}
+        </div>
+      ) : (
+        <div className="overflow-x-auto">{renderDesktopTable()}</div>
+      )}
+      {footer}
+    </div>
+  );
+}
+
+interface BottomTabItem {
+  to: string;
+  label: string;
+  active: boolean;
+  icon: React.ReactNode;
+}
+
+function MobileBottomTabBar({
+  ariaLabel,
+  tabs,
+  className = "",
+}: {
+  ariaLabel: string;
+  tabs: BottomTabItem[];
+  className?: string;
+}) {
+  const colsCls =
+    tabs.length === 5
+      ? "grid-cols-5"
+      : tabs.length === 4
+        ? "grid-cols-4"
+        : "grid-cols-3";
+
+  return (
+    <nav
+      aria-label={ariaLabel}
+      className={`fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest/95 backdrop-blur border-t border-outline-variant/60 safe-bottom shadow-lg ${className}`}
+    >
+      <div className={`grid ${colsCls} h-16 max-w-md lg:max-w-none mx-auto px-1.5 gap-1`}>
+        {tabs.map((tab) => (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            aria-current={tab.active ? "page" : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-semibold transition-colors ${
+              tab.active
+                ? "text-secondary bg-secondary-container/25"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function BrandMark({
   variant = "primary",
   size = "md",
@@ -309,7 +413,7 @@ export function OnboardingLayout({
                   to="/company-status"
                   className="px-3 py-1.5 rounded-lg text-label-md text-on-surface hover:bg-surface-container-low transition-colors"
                 >
-                  Registration Status
+                  Invitations &amp; Status
                 </Link>
                 <Link
                   to="/register-company"
@@ -417,7 +521,7 @@ export function CompanyWorkspaceShell({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary-container text-on-primary-container transform transition-transform duration-200 lg:translate-x-0 lg:static lg:shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary-container text-on-primary-container transform transition-transform duration-200 overflow-y-auto lg:overflow-visible lg:translate-x-0 lg:static lg:shrink-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -557,7 +661,7 @@ export function CompanyWorkspaceShell({
                 className={navLinkCls(location.pathname === "/company-status")}
               >
                 <IconStatus className="w-5 h-5 shrink-0" />
-                <span className="text-body-md">Registration Status</span>
+                <span className="text-body-md">Invitations &amp; Status</span>
               </Link>
               <Link
                 to="/register-company"
@@ -639,7 +743,7 @@ export function CompanyWorkspaceShell({
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="px-3 py-1.5 rounded-lg border border-outline-variant text-primary text-label-md hover:bg-surface-container-low cursor-pointer transition-colors"
+                className="px-3 py-1.5 min-h-[40px] rounded-lg border border-outline-variant text-primary text-label-md hover:bg-surface-container-low cursor-pointer transition-colors"
               >
                 Logout ({user.mobile_number})
               </button>
@@ -647,9 +751,9 @@ export function CompanyWorkspaceShell({
           )}
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
+        <main className="flex-1 p-4 lg:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto flex flex-col gap-5 sm:gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <div className="min-w-0">
               <h1 className="font-headline text-headline-lg text-on-surface">
                 {title}
               </h1>
@@ -659,11 +763,42 @@ export function CompanyWorkspaceShell({
                 </p>
               )}
             </div>
-            {actions ? <div className="shrink-0">{actions}</div> : null}
+            {actions ? <div className="w-full sm:w-auto shrink-0">{actions}</div> : null}
           </div>
           {children}
         </main>
       </div>
+
+      <MobileBottomTabBar
+        ariaLabel="Admin mobile navigation"
+        className="lg:hidden"
+        tabs={[
+          {
+            to: "/company/dashboard",
+            label: "Home",
+            active: location.pathname === "/company/dashboard",
+            icon: <IconDashboard className="w-5 h-5" />,
+          },
+          {
+            to: "/company/members",
+            label: "Members",
+            active: location.pathname.startsWith("/company/members"),
+            icon: <IconMembers className="w-5 h-5" />,
+          },
+          {
+            to: "/company/payment-submissions",
+            label: "Verify",
+            active: location.pathname.startsWith("/company/payment-submissions"),
+            icon: <IconStatus className="w-5 h-5" />,
+          },
+          {
+            to: "/company/schemes",
+            label: "Schemes",
+            active: location.pathname.startsWith("/company/schemes"),
+            icon: <IconSchemes className="w-5 h-5" />,
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -687,6 +822,8 @@ export function MobilePortalShell({
   const { user, logout } = useAuth();
   const location = useLocation();
   const isMemberPortal = location.pathname.startsWith("/member/");
+  const isAgentPortal = location.pathname.startsWith("/agent/");
+  const hasBottomNav = isMemberPortal || isAgentPortal;
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
@@ -733,14 +870,14 @@ export function MobilePortalShell({
               <Link
                 to="/member/notifications"
                 aria-label="Notifications"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-outline-variant/60 text-primary hover:bg-surface-container-low"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant/60 text-primary hover:bg-surface-container-low"
               >
                 <IconBell className="w-4 h-4" />
               </Link>
               <Link
                 to="/member/support"
                 aria-label="Help & Support"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-outline-variant/60 text-primary hover:bg-surface-container-low"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant/60 text-primary hover:bg-surface-container-low"
               >
                 <IconSupport className="w-4 h-4" />
               </Link>
@@ -748,7 +885,7 @@ export function MobilePortalShell({
           )}
           <Link
             to="/select-company"
-            className="px-2.5 py-1.5 rounded-lg border border-outline-variant text-label-md text-primary hover:bg-surface-container-low"
+            className="px-2.5 py-1.5 min-h-[36px] inline-flex items-center rounded-lg border border-outline-variant text-label-md text-primary hover:bg-surface-container-low"
           >
             Companies
           </Link>
@@ -756,7 +893,7 @@ export function MobilePortalShell({
             <button
               type="button"
               onClick={() => void logout()}
-              className="px-2.5 py-1.5 rounded-lg border border-outline-variant text-label-md text-primary hover:bg-surface-container-low cursor-pointer"
+              className="px-2.5 py-1.5 min-h-[36px] inline-flex items-center rounded-lg border border-outline-variant text-label-md text-primary hover:bg-surface-container-low cursor-pointer"
             >
               Logout
             </button>
@@ -764,7 +901,7 @@ export function MobilePortalShell({
         </div>
       </header>
 
-      <main className={`flex-1 p-4 flex flex-col gap-4 ${isMemberPortal ? "pb-24" : ""}`}>
+      <main className={`flex-1 p-4 flex flex-col gap-4 ${hasBottomNav ? "pb-24" : ""}`}>
         {!isOnline && (
           <div
             role="status"
@@ -787,11 +924,9 @@ export function MobilePortalShell({
       </main>
 
       {isMemberPortal && (
-        <nav
-          aria-label="Member portal navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-surface-container-lowest/95 backdrop-blur border-t border-outline-variant/70 px-2 py-1.5 grid grid-cols-5 gap-1 shadow-lg"
-        >
-          {[
+        <MobileBottomTabBar
+          ariaLabel="Member portal navigation"
+          tabs={[
             {
               to: "/member/dashboard",
               label: "Home",
@@ -824,21 +959,34 @@ export function MobilePortalShell({
                 location.pathname.startsWith("/member/support"),
               icon: <IconMembers className="w-4 h-4" />,
             },
-          ].map((tab) => (
-            <Link
-              key={tab.to}
-              to={tab.to}
-              className={`flex flex-col items-center justify-center py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                tab.active
-                  ? "text-primary bg-primary/10"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {tab.icon}
-              <span className="mt-0.5">{tab.label}</span>
-            </Link>
-          ))}
-        </nav>
+          ]}
+        />
+      )}
+
+      {isAgentPortal && (
+        <MobileBottomTabBar
+          ariaLabel="Agent portal navigation"
+          tabs={[
+            {
+              to: "/agent/members",
+              label: "Members",
+              active: location.pathname.startsWith("/agent/members"),
+              icon: <IconMembers className="w-4 h-4" />,
+            },
+            {
+              to: "/agent/collect",
+              label: "Collect",
+              active: location.pathname.startsWith("/agent/collect"),
+              icon: <IconStatus className="w-4 h-4" />,
+            },
+            {
+              to: "/agent/handovers",
+              label: "Handovers",
+              active: location.pathname.startsWith("/agent/handovers"),
+              icon: <IconReconcile className="w-4 h-4" />,
+            },
+          ]}
+        />
       )}
     </div>
   );

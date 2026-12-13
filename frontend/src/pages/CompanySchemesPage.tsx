@@ -5,6 +5,7 @@ import {
   EmptyState,
   ErrorBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconSearch } from "../components/common/Icons";
@@ -78,28 +79,28 @@ export function CompanySchemesPage() {
       }
     >
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-4 shadow-sm">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-3.5 sm:p-4 shadow-sm">
           <span className="text-body-sm text-on-surface-variant block">
             Matching Schemes
           </span>
-          <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+          <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
             {data?.total ?? 0}
           </span>
         </div>
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-4 shadow-sm">
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-3.5 sm:p-4 shadow-sm">
           <span className="text-body-sm text-on-surface-variant block">
             Active (Current Page)
           </span>
-          <span className="font-headline text-headline-lg text-secondary tabular-nums">
+          <span className="font-headline text-headline-md sm:text-headline-lg text-secondary tabular-nums">
             {activeCount}
           </span>
         </div>
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-4 shadow-sm">
+        <div className="col-span-2 sm:col-span-1 bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-3.5 sm:p-4 shadow-sm flex sm:block items-center justify-between">
           <span className="text-body-sm text-on-surface-variant block">
             Drafts (Current Page)
           </span>
-          <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+          <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
             {draftCount}
           </span>
         </div>
@@ -159,8 +160,59 @@ export function CompanySchemesPage() {
           }
         />
       ) : (
-        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+        <ResponsiveListView
+          items={items}
+          renderMobileCard={(scheme) => (
+            <div key={scheme.id} className="p-4 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-mono text-body-sm text-secondary block">
+                    {scheme.scheme_code}
+                  </span>
+                  <span className="text-title-md font-semibold text-on-surface block truncate">
+                    {scheme.name}
+                  </span>
+                  <span className="text-body-sm text-on-surface-variant">
+                    {scheme.duration_months} Months • Comm:{" "}
+                    {scheme.foreman_commission_percent}%
+                  </span>
+                </div>
+                <StatusBadge status={scheme.status} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-surface-container-low/60">
+                <div>
+                  <span className="text-body-sm text-on-surface-variant block">
+                    Chit Value
+                  </span>
+                  <span className="font-headline text-title-md font-semibold text-on-surface tabular-nums">
+                    {formatInr(scheme.chit_value_inr)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-body-sm text-on-surface-variant block">
+                    Instalment
+                  </span>
+                  <span className="font-headline text-title-md font-semibold text-on-surface tabular-nums">
+                    {formatInr(scheme.monthly_instalment_inr)}/mo
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-body-sm text-on-surface-variant">
+                  {scheme.enrolled_count}/{scheme.subscriber_count} Enrolled • v
+                  {scheme.current_version_number} •{" "}
+                  {formatDateShort(scheme.start_date)}
+                </span>
+                <Link
+                  to={`/company/schemes/${scheme.id}`}
+                  className="inline-flex items-center justify-center px-3.5 py-2 min-h-[40px] rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container shrink-0"
+                >
+                  Manage
+                </Link>
+              </div>
+            </div>
+          )}
+          renderDesktopTable={() => (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -238,34 +290,35 @@ export function CompanySchemesPage() {
                 ))}
               </tbody>
             </table>
-          </div>
-
-          {data && data.total > data.page_size && (
-            <div className="px-4 py-3 border-t border-outline-variant/40 flex items-center justify-between">
-              <span className="text-body-sm text-on-surface-variant">
-                Page {data.page} • Total {data.total} schemes
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 rounded border border-outline-variant text-label-md disabled:opacity-40 cursor-pointer"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={page * data.page_size >= data.total}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="px-3 py-1 rounded border border-outline-variant text-label-md disabled:opacity-40 cursor-pointer"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
           )}
-        </div>
+          footer={
+            data && data.total > data.page_size ? (
+              <div className="px-4 py-3 border-t border-outline-variant/40 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-body-sm text-on-surface-variant">
+                  Page {data.page} • Total {data.total} schemes
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 min-h-[36px] rounded border border-outline-variant text-label-md disabled:opacity-40 cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page * data.page_size >= data.total}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="px-3 py-1.5 min-h-[36px] rounded border border-outline-variant text-label-md disabled:opacity-40 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : undefined
+          }
+        />
       )}
     </CompanyWorkspaceShell>
   );

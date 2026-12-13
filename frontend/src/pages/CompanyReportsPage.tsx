@@ -4,6 +4,7 @@ import {
   EmptyState,
   ErrorBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { IconReceipt, IconReports } from "../components/common/Icons";
@@ -405,38 +406,67 @@ export function CompanyReportsPage() {
               description="Try another date or remove branch filter."
             />
           ) : (
-            <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                    <th className="py-3 px-4 text-label-md">Receipt</th>
-                    <th className="py-3 px-4 text-label-md">Member</th>
-                    <th className="py-3 px-4 text-label-md">Mode</th>
-                    <th className="py-3 px-4 text-right text-label-md">Amount</th>
-                    <th className="py-3 px-4 text-label-md">Settlement</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant/40">
-                  {daily.rows.map((r) => (
-                    <tr key={r.approved_payment_id}>
-                      <td className="py-3 px-4 font-mono text-primary">
-                        {r.receipt_number ?? "—"}
-                      </td>
-                      <td className="py-3 px-4">
-                        {r.member_name} ({r.member_code})
-                      </td>
-                      <td className="py-3 px-4">{r.payment_mode}</td>
-                      <td className="py-3 px-4 text-right tabular-nums font-semibold">
-                        {formatInr(r.amount_inr)}
-                      </td>
-                      <td className="py-3 px-4">
-                        <StatusBadge status={r.settlement_status} />
-                      </td>
+            <ResponsiveListView
+              items={daily.rows}
+              renderMobileCard={(r) => (
+                <div
+                  key={r.approved_payment_id}
+                  className="p-4 flex items-start justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-body-sm font-semibold text-primary block">
+                      {r.receipt_number ?? "—"}
+                    </span>
+                    <span className="font-semibold text-on-surface block truncate">
+                      {r.member_name} ({r.member_code})
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant">
+                      {r.payment_mode}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-semibold tabular-nums block">
+                      {formatInr(r.amount_inr)}
+                    </span>
+                    <div className="mt-1">
+                      <StatusBadge status={r.settlement_status} />
+                    </div>
+                  </div>
+                </div>
+              )}
+              renderDesktopTable={() => (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                      <th className="py-3 px-4 text-label-md">Receipt</th>
+                      <th className="py-3 px-4 text-label-md">Member</th>
+                      <th className="py-3 px-4 text-label-md">Mode</th>
+                      <th className="py-3 px-4 text-right text-label-md">Amount</th>
+                      <th className="py-3 px-4 text-label-md">Settlement</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/40">
+                    {daily.rows.map((r) => (
+                      <tr key={r.approved_payment_id}>
+                        <td className="py-3 px-4 font-mono text-primary">
+                          {r.receipt_number ?? "—"}
+                        </td>
+                        <td className="py-3 px-4">
+                          {r.member_name} ({r.member_code})
+                        </td>
+                        <td className="py-3 px-4">{r.payment_mode}</td>
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                          {formatInr(r.amount_inr)}
+                        </td>
+                        <td className="py-3 px-4">
+                          <StatusBadge status={r.settlement_status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            />
           )}
         </div>
       ) : reportType === "monthly_collections" && monthly ? (
@@ -458,28 +488,49 @@ export function CompanyReportsPage() {
           {monthly.daily_breakdown.length === 0 ? (
             <EmptyState title="No collections in this month" description="Change month or branch filter." />
           ) : (
-            <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                    <th className="py-3 px-4 text-label-md">Date</th>
-                    <th className="py-3 px-4 text-right text-label-md">Transactions</th>
-                    <th className="py-3 px-4 text-right text-label-md">Total Collected</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant/40">
-                  {monthly.daily_breakdown.map((d) => (
-                    <tr key={d.collection_date}>
-                      <td className="py-3 px-4">{formatDateShort(d.collection_date)}</td>
-                      <td className="py-3 px-4 text-right tabular-nums">{d.transaction_count}</td>
-                      <td className="py-3 px-4 text-right tabular-nums font-semibold">
-                        {formatInr(d.total_inr)}
-                      </td>
+            <ResponsiveListView
+              items={monthly.daily_breakdown}
+              renderMobileCard={(d) => (
+                <div
+                  key={d.collection_date}
+                  className="p-4 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <span className="font-semibold text-on-surface block">
+                      {formatDateShort(d.collection_date)}
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant">
+                      {d.transaction_count} transactions
+                    </span>
+                  </div>
+                  <span className="font-semibold tabular-nums text-on-surface">
+                    {formatInr(d.total_inr)}
+                  </span>
+                </div>
+              )}
+              renderDesktopTable={() => (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                      <th className="py-3 px-4 text-label-md">Date</th>
+                      <th className="py-3 px-4 text-right text-label-md">Transactions</th>
+                      <th className="py-3 px-4 text-right text-label-md">Total Collected</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/40">
+                    {monthly.daily_breakdown.map((d) => (
+                      <tr key={d.collection_date}>
+                        <td className="py-3 px-4">{formatDateShort(d.collection_date)}</td>
+                        <td className="py-3 px-4 text-right tabular-nums">{d.transaction_count}</td>
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                          {formatInr(d.total_inr)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            />
           )}
         </div>
       ) : reportType === "outstanding_dues" && outstanding ? (
@@ -501,182 +552,325 @@ export function CompanyReportsPage() {
           {outstanding.rows.length === 0 ? (
             <EmptyState title="Zero outstanding dues" description="All dues up to the selected date are settled." />
           ) : (
-            <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                    <th className="py-3 px-4 text-label-md">Member</th>
-                    <th className="py-3 px-4 text-label-md">Branch / Agent</th>
-                    <th className="py-3 px-4 text-right text-label-md">Unpaid Cycles</th>
-                    <th className="py-3 px-4 text-right text-label-md">Outstanding</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant/40">
-                  {outstanding.rows.map((r) => (
-                    <tr key={r.member_id}>
-                      <td className="py-3 px-4">
-                        <strong className="block">{r.member_name}</strong>
-                        <span className="font-mono text-body-sm text-on-surface-variant">
-                          {r.member_code} · {r.mobile_number}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-body-sm">
-                        {r.branch_name ?? "Main"} · {r.assigned_agent_name ?? "Unassigned"}
-                      </td>
-                      <td className="py-3 px-4 text-right tabular-nums">{r.unpaid_dues_count}</td>
-                      <td className="py-3 px-4 text-right tabular-nums font-semibold text-warning">
-                        {formatInr(r.outstanding_inr)}
-                      </td>
+            <ResponsiveListView
+              items={outstanding.rows}
+              renderMobileCard={(r) => (
+                <div
+                  key={r.member_id}
+                  className="p-4 flex items-start justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <strong className="block truncate text-on-surface">
+                      {r.member_name}
+                    </strong>
+                    <span className="font-mono text-body-sm text-on-surface-variant block">
+                      {r.member_code} · {r.mobile_number}
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant">
+                      {r.branch_name ?? "Main"} · {r.assigned_agent_name ?? "Unassigned"}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-semibold tabular-nums text-warning block">
+                      {formatInr(r.outstanding_inr)}
+                    </span>
+                    <span className="text-body-sm text-on-surface-variant">
+                      {r.unpaid_dues_count} unpaid
+                    </span>
+                  </div>
+                </div>
+              )}
+              renderDesktopTable={() => (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                      <th className="py-3 px-4 text-label-md">Member</th>
+                      <th className="py-3 px-4 text-label-md">Branch / Agent</th>
+                      <th className="py-3 px-4 text-right text-label-md">Unpaid Cycles</th>
+                      <th className="py-3 px-4 text-right text-label-md">Outstanding</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/40">
+                    {outstanding.rows.map((r) => (
+                      <tr key={r.member_id}>
+                        <td className="py-3 px-4">
+                          <strong className="block">{r.member_name}</strong>
+                          <span className="font-mono text-body-sm text-on-surface-variant">
+                            {r.member_code} · {r.mobile_number}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-body-sm">
+                          {r.branch_name ?? "Main"} · {r.assigned_agent_name ?? "Unassigned"}
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums">{r.unpaid_dues_count}</td>
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold text-warning">
+                          {formatInr(r.outstanding_inr)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            />
           )}
         </div>
       ) : reportType === "scheme_collections" && schemeRep ? (
         schemeRep.rows.length === 0 ? (
           <EmptyState title="No schemes match filter" description="Adjust branch or date range." />
         ) : (
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                  <th className="py-3 px-4 text-label-md">Scheme</th>
-                  <th className="py-3 px-4 text-right text-label-md">Tickets</th>
-                  <th className="py-3 px-4 text-right text-label-md">Net Collected</th>
-                  <th className="py-3 px-4 text-right text-label-md">Reversed</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/40">
-                {schemeRep.rows.map((r) => (
-                  <tr key={r.scheme_id}>
-                    <td className="py-3 px-4">
-                      <strong>{r.scheme_name}</strong> ({r.scheme_code})
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums">{r.active_subscriptions}</td>
-                    <td className="py-3 px-4 text-right tabular-nums font-semibold text-success">
+          <ResponsiveListView
+            items={schemeRep.rows}
+            renderMobileCard={(r) => (
+              <div key={r.scheme_id} className="p-4 flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <strong className="block truncate text-on-surface">
+                      {r.scheme_name}
+                    </strong>
+                    <span className="font-mono text-body-sm text-on-surface-variant">
+                      {r.scheme_code} · {r.active_subscriptions} tickets
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-semibold tabular-nums text-success block">
                       {formatInr(r.collected_inr)}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-error">
-                      {formatInr(r.reversed_inr)}
-                    </td>
+                    </span>
+                    <span className="text-body-sm tabular-nums text-error">
+                      Rev: {formatInr(r.reversed_inr)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+            renderDesktopTable={() => (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                    <th className="py-3 px-4 text-label-md">Scheme</th>
+                    <th className="py-3 px-4 text-right text-label-md">Tickets</th>
+                    <th className="py-3 px-4 text-right text-label-md">Net Collected</th>
+                    <th className="py-3 px-4 text-right text-label-md">Reversed</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/40">
+                  {schemeRep.rows.map((r) => (
+                    <tr key={r.scheme_id}>
+                      <td className="py-3 px-4">
+                        <strong>{r.scheme_name}</strong> ({r.scheme_code})
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums">{r.active_subscriptions}</td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold text-success">
+                        {formatInr(r.collected_inr)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-error">
+                        {formatInr(r.reversed_inr)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          />
         )
       ) : reportType === "agent_collections" && agentRep ? (
         agentRep.rows.length === 0 ? (
           <EmptyState title="No agents match filter" description="Add agents or clear branch filter." />
         ) : (
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                  <th className="py-3 px-4 text-label-md">Agent</th>
-                  <th className="py-3 px-4 text-right text-label-md">Approved Collected</th>
-                  <th className="py-3 px-4 text-right text-label-md">Pending Cash</th>
-                  <th className="py-3 px-4 text-right text-label-md">Verified Handovers</th>
-                  <th className="py-3 px-4 text-right text-label-md">Open Disc.</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/40">
-                {agentRep.rows.map((r) => (
-                  <tr key={r.agent_id}>
-                    <td className="py-3 px-4">
-                      <strong>{r.agent_name}</strong> ({r.agent_code})
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums font-semibold">
-                      {formatInr(r.approved_collected_inr)}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-warning">
+          <ResponsiveListView
+            items={agentRep.rows}
+            renderMobileCard={(r) => (
+              <div key={r.agent_id} className="p-4 flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <strong className="text-on-surface block">{r.agent_name}</strong>
+                    <span className="font-mono text-body-sm text-on-surface-variant">
+                      {r.agent_code} · Open Disc: {r.open_discrepancy_count}
+                    </span>
+                  </div>
+                  <span className="font-semibold tabular-nums text-on-surface">
+                    {formatInr(r.approved_collected_inr)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1 text-body-sm">
+                  <div>
+                    <span className="text-on-surface-variant block">Pending Cash</span>
+                    <span className="tabular-nums text-warning font-semibold">
                       {formatInr(r.pending_cash_slips_inr)}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-secondary">
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-on-surface-variant block">Verified Handovers</span>
+                    <span className="tabular-nums text-secondary font-semibold">
                       {formatInr(r.verified_handover_inr)}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums">{r.open_discrepancy_count}</td>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+            renderDesktopTable={() => (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                    <th className="py-3 px-4 text-label-md">Agent</th>
+                    <th className="py-3 px-4 text-right text-label-md">Approved Collected</th>
+                    <th className="py-3 px-4 text-right text-label-md">Pending Cash</th>
+                    <th className="py-3 px-4 text-right text-label-md">Verified Handovers</th>
+                    <th className="py-3 px-4 text-right text-label-md">Open Disc.</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/40">
+                  {agentRep.rows.map((r) => (
+                    <tr key={r.agent_id}>
+                      <td className="py-3 px-4">
+                        <strong>{r.agent_name}</strong> ({r.agent_code})
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                        {formatInr(r.approved_collected_inr)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-warning">
+                        {formatInr(r.pending_cash_slips_inr)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-secondary">
+                        {formatInr(r.verified_handover_inr)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums">{r.open_discrepancy_count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          />
         )
       ) : reportType === "rejected_reversed" && rejRevRep ? (
         rejRevRep.rows.length === 0 ? (
           <EmptyState title="No rejected or reversed payments" description="No exceptions found in range." />
         ) : (
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                  <th className="py-3 px-4 text-label-md">Type</th>
-                  <th className="py-3 px-4 text-label-md">Reference</th>
-                  <th className="py-3 px-4 text-label-md">Member</th>
-                  <th className="py-3 px-4 text-right text-label-md">Amount</th>
-                  <th className="py-3 px-4 text-label-md">Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/40">
-                {rejRevRep.rows.map((r, idx) => (
-                  <tr key={`${r.reference_number}-${idx}`}>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={r.event_kind === "REVERSED_PAYMENT" ? "REVERSED" : "REJECTED"} />
-                    </td>
-                    <td className="py-3 px-4 font-mono">{r.reference_number}</td>
-                    <td className="py-3 px-4">
+          <ResponsiveListView
+            items={rejRevRep.rows}
+            renderMobileCard={(r, idx) => (
+              <div key={`${r.reference_number}-${idx}`} className="p-4 flex flex-col gap-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-body-sm font-semibold block">
+                      {r.reference_number}
+                    </span>
+                    <span className="text-title-md font-semibold text-on-surface">
                       {r.member_name} ({r.member_code})
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-semibold tabular-nums block">
                       {formatInr(r.amount_inr)}
-                    </td>
-                    <td className="py-3 px-4 text-body-sm">{r.reason ?? "—"}</td>
+                    </span>
+                    <StatusBadge
+                      status={r.event_kind === "REVERSED_PAYMENT" ? "REVERSED" : "REJECTED"}
+                    />
+                  </div>
+                </div>
+                {r.reason && (
+                  <span className="text-body-sm text-on-surface-variant">{r.reason}</span>
+                )}
+              </div>
+            )}
+            renderDesktopTable={() => (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                    <th className="py-3 px-4 text-label-md">Type</th>
+                    <th className="py-3 px-4 text-label-md">Reference</th>
+                    <th className="py-3 px-4 text-label-md">Member</th>
+                    <th className="py-3 px-4 text-right text-label-md">Amount</th>
+                    <th className="py-3 px-4 text-label-md">Reason</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/40">
+                  {rejRevRep.rows.map((r, idx) => (
+                    <tr key={`${r.reference_number}-${idx}`}>
+                      <td className="py-3 px-4">
+                        <StatusBadge status={r.event_kind === "REVERSED_PAYMENT" ? "REVERSED" : "REJECTED"} />
+                      </td>
+                      <td className="py-3 px-4 font-mono">{r.reference_number}</td>
+                      <td className="py-3 px-4">
+                        {r.member_name} ({r.member_code})
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                        {formatInr(r.amount_inr)}
+                      </td>
+                      <td className="py-3 px-4 text-body-sm">{r.reason ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          />
         )
       ) : reportType === "receipt_register" && register ? (
         register.rows.length === 0 ? (
           <EmptyState title="Receipt register empty" description="Approved payments generate official receipts." />
         ) : (
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
-                  <th className="py-3 px-4 text-label-md">Receipt No.</th>
-                  <th className="py-3 px-4 text-label-md">Member</th>
-                  <th className="py-3 px-4 text-label-md">Mode &amp; Date</th>
-                  <th className="py-3 px-4 text-right text-label-md">Amount</th>
-                  <th className="py-3 px-4 text-label-md">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/40">
-                {register.rows.map((r) => (
-                  <tr key={r.receipt_id}>
-                    <td className="py-3 px-4 font-mono text-primary font-semibold">
-                      {r.receipt_number}
-                    </td>
-                    <td className="py-3 px-4">
-                      {r.member_name} ({r.member_code})
-                    </td>
-                    <td className="py-3 px-4 text-body-sm">
-                      {r.payment_mode} · {formatDateShort(r.issued_date)}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums font-semibold">
-                      {formatInr(r.amount_inr)}
-                    </td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={r.status} />
-                    </td>
+          <ResponsiveListView
+            items={register.rows}
+            renderMobileCard={(r) => (
+              <div
+                key={r.receipt_id}
+                className="p-4 flex items-start justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <span className="font-mono text-primary font-semibold block">
+                    {r.receipt_number}
+                  </span>
+                  <span className="font-semibold text-on-surface block truncate">
+                    {r.member_name} ({r.member_code})
+                  </span>
+                  <span className="text-body-sm text-on-surface-variant">
+                    {r.payment_mode} · {formatDateShort(r.issued_date)}
+                  </span>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="font-semibold tabular-nums block">
+                    {formatInr(r.amount_inr)}
+                  </span>
+                  <div className="mt-1">
+                    <StatusBadge status={r.status} />
+                  </div>
+                </div>
+              </div>
+            )}
+            renderDesktopTable={() => (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
+                    <th className="py-3 px-4 text-label-md">Receipt No.</th>
+                    <th className="py-3 px-4 text-label-md">Member</th>
+                    <th className="py-3 px-4 text-label-md">Mode &amp; Date</th>
+                    <th className="py-3 px-4 text-right text-label-md">Amount</th>
+                    <th className="py-3 px-4 text-label-md">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/40">
+                  {register.rows.map((r) => (
+                    <tr key={r.receipt_id}>
+                      <td className="py-3 px-4 font-mono text-primary font-semibold">
+                        {r.receipt_number}
+                      </td>
+                      <td className="py-3 px-4">
+                        {r.member_name} ({r.member_code})
+                      </td>
+                      <td className="py-3 px-4 text-body-sm">
+                        {r.payment_mode} · {formatDateShort(r.issued_date)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                        {formatInr(r.amount_inr)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <StatusBadge status={r.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          />
         )
       ) : null}
     </CompanyWorkspaceShell>

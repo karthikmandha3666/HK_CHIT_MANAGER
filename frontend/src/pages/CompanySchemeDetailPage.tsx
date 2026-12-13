@@ -6,6 +6,7 @@ import {
   ErrorBanner,
   InfoBanner,
   LoadingState,
+  ResponsiveListView,
   StatusBadge,
 } from "../components/common/AppUI";
 import { useAuth } from "../contexts/AuthContext";
@@ -544,8 +545,41 @@ export function CompanySchemeDetailPage() {
                   description="Enrol active company members and allocate ticket numbers above."
                 />
               ) : (
-                <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
+                <ResponsiveListView
+                  items={scheme.subscriptions}
+                  renderMobileCard={(sub) => (
+                    <div key={sub.id} className="p-4 flex flex-col gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-mono text-body-sm font-semibold text-primary block">
+                            Ticket #{String(sub.ticket_number).padStart(2, "0")}
+                          </span>
+                          <span className="font-semibold text-on-surface block truncate">
+                            {sub.member_name} ({sub.member_code})
+                          </span>
+                          <span className="font-mono text-body-sm text-on-surface-variant block">
+                            {sub.member_mobile}
+                          </span>
+                        </div>
+                        <StatusBadge status={sub.status} />
+                      </div>
+                      {scheme.status === "DRAFT" && sub.status === "ACTIVE" ? (
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleWithdraw(sub.id)}
+                          className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-error text-error text-label-md font-semibold cursor-pointer"
+                        >
+                          Withdraw
+                        </button>
+                      ) : (
+                        <span className="text-body-sm text-on-surface-variant">
+                          Locked
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  renderDesktopTable={() => (
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -607,8 +641,8 @@ export function CompanySchemeDetailPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
-                </div>
+                  )}
+                />
               )}
             </div>
           )}
@@ -621,8 +655,37 @@ export function CompanySchemeDetailPage() {
                 description="Activate the draft scheme to lock version 1 and generate all monthly instalment cycles."
               />
             ) : (
-              <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
+              <ResponsiveListView
+                items={scheme.instalments}
+                renderMobileCard={(inst) => {
+                  const ver = scheme.versions.find(
+                    (v) => v.id === inst.scheme_version_id,
+                  );
+                  return (
+                    <div
+                      key={inst.id}
+                      className="p-4 flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <span className="font-mono font-semibold text-primary block">
+                          Cycle #{inst.instalment_number} · v{ver?.version_number ?? "?"}
+                        </span>
+                        <span className="text-body-sm text-on-surface-variant">
+                          Due {formatDateShort(inst.due_date)}
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-semibold tabular-nums text-on-surface block">
+                          {formatInr(inst.scheduled_amount_inr)}
+                        </span>
+                        <div className="mt-1">
+                          <StatusBadge status={inst.status} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }}
+                renderDesktopTable={() => (
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -670,8 +733,8 @@ export function CompanySchemeDetailPage() {
                       })}
                     </tbody>
                   </table>
-                </div>
-              </div>
+                )}
+              />
             ))}
 
           {/* TAB 3: Member-Wise Dues */}
@@ -717,8 +780,36 @@ export function CompanySchemeDetailPage() {
                   description="Activate the scheme and enrol members to generate member-wise instalment dues."
                 />
               ) : (
-                <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
+                <ResponsiveListView
+                  items={filteredDues}
+                  renderMobileCard={(due) => (
+                    <div
+                      key={due.id}
+                      className="p-4 flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono text-body-sm font-semibold text-primary block">
+                          Cycle #{due.instalment_number} • Ticket #
+                          {String(due.ticket_number).padStart(2, "0")}
+                        </span>
+                        <span className="font-semibold text-on-surface block truncate">
+                          {due.member_name} ({due.member_code})
+                        </span>
+                        <span className="text-body-sm text-on-surface-variant">
+                          Due {formatDateShort(due.due_date)}
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-semibold tabular-nums text-on-surface block">
+                          {formatInr(due.amount_due_inr)}
+                        </span>
+                        <div className="mt-1">
+                          <StatusBadge status={due.status} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  renderDesktopTable={() => (
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-outline-variant/50 bg-surface-container-low/60">
@@ -772,8 +863,8 @@ export function CompanySchemeDetailPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
-                </div>
+                  )}
+                />
               )}
             </div>
           )}

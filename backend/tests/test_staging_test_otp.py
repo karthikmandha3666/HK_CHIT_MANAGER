@@ -22,6 +22,8 @@ def _build_staging_client(
     test_otp: str = "482916",
     cooldown_seconds: int = 0,
     rate_limit_requests: int = 3,
+    random_otp: bool | None = False,
+    allow_any_mobile: bool | None = False,
 ):
     TestingSessionLocal = sessionmaker(
         bind=app_engine, autoflush=False, autocommit=False, expire_on_commit=False
@@ -41,6 +43,8 @@ def _build_staging_client(
         STAGING_TEST_OTP_ENABLED=True,
         STAGING_TEST_OTP=test_otp,
         STAGING_TEST_ALLOWED_MOBILES=allowed_mobiles,
+        STAGING_TEST_RANDOM_OTP=random_otp,
+        STAGING_TEST_ALLOW_ANY_MOBILE=allow_any_mobile,
         OTP_TTL_SECONDS=300,
         OTP_MAX_ATTEMPTS=3,
         OTP_RATE_LIMIT_REQUESTS=rate_limit_requests,
@@ -420,3 +424,47 @@ def test_production_and_non_staging_reject_random_otp_and_auto_approve_flags() -
 
     with pytest.raises(ValidationError):
         Settings(APP_ENV="development", AUTO_APPROVE_ORGS_IN_STAGING=True)
+
+
+def test_staging_defaults_enable_random_otp_and_any_mobile_automatically(
+    app_engine, tmp_path
+) -> None:
+    TestingSessionLocal = sessionmaker(
+        bind=app_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    def _override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    reset_ip_rate_limiter()
+    default_stg = Settings(
+        APP_ENV="staging",
+        OTP_PROVIDER="static_test",
+        STAGING_TEST_OTP_ENABLED=True,
+        OTP_RESEND_COOLDOWN_SECONDS=0,
+        SESSION_SECRET_KEY="D" * 40,
+        PAYMENT_PROOF_STORAGE_DIR=str(tmp_path / "proofs"),
+        CORS_ORIGINS="https://staging.example.in",
+    )
+    assert default_stg.is_staging_random_otp_enabled is True
+    assert default_stg.is_staging_allow_any_mobile_enabled is True
+    assert default_stg.is_staging_static_otp_active is True
+
+    app = create_app(default_stg)
+    app.dependency_overrides[get_db] = _override_get_db
+    with TestClient(app) as c:
+        req = c.post("/api/v1/auth/otp/request", json={"mobile_number": "9123456789"})
+        assert req.status_code == 200, req.text
+        body = req.json()
+        assert body["staging_test_mode"] is True
+        assert body["staging_test_otp"] and len(body["staging_test_otp"]) == 6
+
+        ver = c.post(
+            "/api/v1/auth/otp/verify",
+            json={"mobile_number": "9123456789", "otp_code": body["staging_test_otp"]},
+        )
+        assert ver.status_code == 200, ver.text
